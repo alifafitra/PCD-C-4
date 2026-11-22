@@ -44,3 +44,9 @@ WATERMARK_BINARY_VALUES = (0, 1)       # representasi biner internal
 # Keputusan akhir ada di Anggota 2 (DWT/DCT) dan Anggota Embedding.
 DWT_LEVEL = 1
 DCT_BLOCK_SIZE = 8
+
+# ------------------------------------------------------- QIM (Package 03)
+# Quantization step untuk QIM embedding dan extraction.
+# Nilai ini HARUS identik antara embedding dan extraction.
+# Nilai lebih besar → watermark lebih robust, kualitas citra lebih rendah.
+QIM_DELTA = 30.0
