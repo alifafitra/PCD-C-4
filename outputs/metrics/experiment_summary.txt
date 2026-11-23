@@ -1,0 +1,181 @@
+==============================================================================
+RINGKASAN HASIL EKSPERIMEN - WATERMARKING HYBRID DWT-DCT (RGB vs YCbCr)
+==============================================================================
+Dibuat otomatis oleh report_generator.py pada 2026-11-24 00:07:34.
+Ringkasan ini DESKRIPTIF dan hanya bersumber dari data eksperimen; tidak menggantikan
+analisis ilmiah peneliti dan tidak memuat uji signifikansi statistik.
+
+1. JUMLAH EKSPERIMEN
+------------------------------------------------------------------------------
+Total baris eksperimen : 54
+  Berhasil             : 54
+  Gagal / tidak sukses : 0
+  No Attack            : 6
+  With Attack          : 48
+
+Jumlah eksperimen per channel:
+channel color_space  total  berhasil  gagal
+      R         RGB      9         9      0
+      G         RGB      9         9      0
+      B         RGB      9         9      0
+      Y       YCbCr      9         9      0
+     Cb       YCbCr      9         9      0
+     Cr       YCbCr      9         9      0
+
+Jumlah eksperimen per jenis serangan:
+     attack_type  total  berhasil  gagal
+  Gaussian Noise     12        12      0
+ Salt and Pepper     12        12      0
+JPEG Compression     12        12      0
+Median Filtering     12        12      0
+
+Host image      : 4.2.03.png
+Watermark image : logo.png
+Nilai Δ (QIM)   : 30
+Ulangan per kombinasi parameter - Gaussian Noise: 1
+Ulangan per kombinasi parameter - Salt and Pepper: 1
+Ulangan per kombinasi parameter - JPEG Compression: 1
+Ulangan per kombinasi parameter - Median Filtering: 1
+
+2. METODE AGREGASI
+------------------------------------------------------------------------------
+* Hanya baris berstatus success yang dihitung; baris gagal tetap ada di CSV mentah.
+* Ulangan dirata-rata per (host, watermark, Δ, channel, serangan, parameter); std
+  memakai ddof=1 (kosong bila n < 2). Host, watermark, dan Δ yang berbeda tidak digabung.
+* NCC/BER kosong atau NaN dan PSNR inf dikeluarkan dari rata-rata (jumlahnya dicatat di
+  kolom *_n_nan / *_n_inf pada CSV ringkasan), tidak diganti 0.
+* Ringkasan lintas parameter (summary_by_attack.csv) = statistik dari rata-rata per
+  parameter dengan bobot tiap parameter sama, bukan dari baris mentah.
+* Perbandingan antar-channel memakai PSNR_channel/SSIM_channel. PSNR_rgb/SSIM_rgb hanya
+  tambahan: pada embedding RGB nilainya tampak lebih tinggi karena MSE terbagi tiga
+  channel (artefak), sehingga tidak dipakai untuk membandingkan keenam channel.
+
+3. IMPERCEPTIBILITY - No Attack (PSNR dan SSIM channel pembawa)
+------------------------------------------------------------------------------
+[Host: 4.2.03.png | Watermark: logo.png | Δ (QIM) = 30]
+color_space channel PSNR_channel SSIM_channel PSNR_rgb* SSIM_rgb*  status
+        RGB       R        53.66       0.9993     57.97    0.9998 success
+        RGB       G        53.42       0.9994     57.69    0.9998 success
+        RGB       B        53.69       0.9995     57.94    0.9998 success
+      YCbCr       Y        53.56       0.9994     53.12    0.9993 success
+      YCbCr      Cb        53.21       0.9982     52.58    0.9993 success
+      YCbCr      Cr        53.21       0.9981     53.54    0.9993 success
+(* tambahan, lihat bagian 2)
+- PSNR tertinggi : B = 53.69 dB
+  PSNR terendah  : Cr = 53.21 dB
+  selisih tertinggi-terendah antar-channel = 0.48 dB (< 0.5 dB: selisih kecil; jangan ditafsirkan sebagai keunggulan tanpa analisis lebih lanjut)
+- SSIM tertinggi : B = 0.9995
+  SSIM terendah  : Cr = 0.9981
+  selisih tertinggi-terendah antar-channel = 0.0014
+
+4. ROBUSTNESS - No Attack (ekstraksi tanpa serangan: NCC dan BER)
+------------------------------------------------------------------------------
+[Host: 4.2.03.png | Watermark: logo.png | Δ (QIM) = 30]
+color_space channel    NCC    BER  status
+        RGB       R 1.0000 0.0000 success
+        RGB       G 1.0000 0.0000 success
+        RGB       B 1.0000 0.0000 success
+      YCbCr       Y 1.0000 0.0000 success
+      YCbCr      Cb 1.0000 0.0000 success
+      YCbCr      Cr 1.0000 0.0000 success
+- NCC tertinggi : R, G, B, Y, Cb, Cr (seri) = 1.0000
+- BER terendah  : R, G, B, Y, Cb, Cr (seri) = 0.0000
+  Seluruh channel seri pada kondisi tanpa serangan: perbedaan channel tidak dapat
+  dibedakan dari NCC/BER No Attack; perbandingan robustness ada di bagian 5.
+
+5. ROBUSTNESS - With Attack (NCC dan BER, rata-rata atas ulangan)
+------------------------------------------------------------------------------
+NCC lebih tinggi = watermark lebih mirip aslinya; BER lebih rendah = lebih sedikit bit salah.
+Nilai di bawah adalah RATA-RATA; std, min, max, dan n ada di summary_with_attack.csv.
+
+[Host: 4.2.03.png | Watermark: logo.png | Δ (QIM) = 30]
+
+Gaussian Noise  (n sukses per titik: 1; gagal total: 0)
+  NCC rata-rata:
+  channel variance=0.01 variance=0.05
+        R       -0.0271       -0.0318
+        G       -0.0206       -0.0590
+        B        0.0023       -0.0384
+        Y       -0.0310       -0.0397
+       Cb       -0.0110       -0.0535
+       Cr       -0.0259       -0.0645
+  BER rata-rata:
+  channel variance=0.01 variance=0.05
+        R        0.5137        0.5146
+        G        0.5117        0.5273
+        B        0.5020        0.5215
+        Y        0.5166        0.5186
+       Cb        0.5068        0.5264
+       Cr        0.5146        0.5332
+  Rata-rata lintas parameter - NCC tertinggi: B = -0.0180; selisih tertinggi-terendah antar-channel = 0.0272 (< 0.05: selisih kecil; jangan ditafsirkan sebagai keunggulan tanpa analisis lebih lanjut)
+  Rata-rata lintas parameter - BER terendah : B = 0.5117; selisih tertinggi-terendah antar-channel = 0.0122 (< 0.02: selisih kecil; jangan ditafsirkan sebagai keunggulan tanpa analisis lebih lanjut)
+
+Salt and Pepper  (n sukses per titik: 1; gagal total: 0)
+  NCC rata-rata:
+  channel amount=0.05 amount=0.1
+        R      0.0424     0.0620
+        G      0.0688    -0.0372
+        B      0.0385     0.0100
+        Y      0.0499    -0.0071
+       Cb      0.0210    -0.0684
+       Cr     -0.0074    -0.0488
+  BER rata-rata:
+  channel amount=0.05 amount=0.1
+        R      0.4775     0.4688
+        G      0.4619     0.5166
+        B      0.4795     0.4951
+        Y      0.4717     0.5039
+       Cb      0.4893     0.5352
+       Cr      0.5049     0.5264
+  Rata-rata lintas parameter - NCC tertinggi: R = 0.0522; selisih tertinggi-terendah antar-channel = 0.0803
+  Rata-rata lintas parameter - BER terendah : R = 0.4731; selisih tertinggi-terendah antar-channel = 0.0425
+
+JPEG Compression  (n sukses per titik: 1; gagal total: 0)
+  NCC rata-rata:
+  channel quality=50 quality=20
+        R     0.6995     0.0831
+        G     0.6440     0.1527
+        B     0.6434     0.1102
+        Y     0.7283     0.1751
+       Cb     0.8767     0.1636
+       Cr     0.8940     0.2009
+  BER rata-rata:
+  channel quality=50 quality=20
+        R     0.1494     0.4590
+        G     0.1768     0.4248
+        B     0.1768     0.4453
+        Y     0.1348     0.4121
+       Cb     0.0615     0.4268
+       Cr     0.0527     0.4092
+  Rata-rata lintas parameter - NCC tertinggi: Cr = 0.5474; selisih tertinggi-terendah antar-channel = 0.1706
+  Rata-rata lintas parameter - BER terendah : Cr = 0.2310; selisih tertinggi-terendah antar-channel = 0.0801
+
+Median Filtering  (n sukses per titik: 1; gagal total: 0)
+  NCC rata-rata:
+  channel kernel=5 kernel=9
+        R   0.0930  -0.0094
+        G   0.0696  -0.0401
+        B   0.0338   0.0045
+        Y   0.0653   0.0081
+       Cb   0.1778  -0.0404
+       Cr   0.1869  -0.0604
+  BER rata-rata:
+  channel kernel=5 kernel=9
+        R   0.4580   0.5254
+        G   0.4707   0.5342
+        B   0.4824   0.5146
+        Y   0.4707   0.5137
+       Cb   0.4297   0.5508
+       Cr   0.4316   0.5557
+  Rata-rata lintas parameter - NCC tertinggi: Cb = 0.0687; selisih tertinggi-terendah antar-channel = 0.0540
+  Rata-rata lintas parameter - BER terendah : Cb = 0.4902; selisih tertinggi-terendah antar-channel = 0.0122 (< 0.02: selisih kecil; jangan ditafsirkan sebagai keunggulan tanpa analisis lebih lanjut)
+
+Catatan interpretasi: peringkat lintas parameter hanya ringkasan kasar. Bacalah tabel per
+parameter dan grafik; satu channel tidak dinyatakan terbaik secara keseluruhan dari satu
+metrik. Imperceptibility (PSNR/SSIM) dan robustness (NCC/BER) dinilai terpisah.
+
+6. KETERBATASAN DAN CATATAN DATA
+------------------------------------------------------------------------------
+* Eksperimen gagal/tidak sukses: 0 dari 54.
+* Data mencakup 1 host image dan 1 watermark image; kesimpulan hanya berlaku untuk citra tersebut.
+* Tidak ada uji statistik; selisih kecil antar-channel belum tentu bermakna.

@@ -5,3 +5,5 @@ pytest>=7.4
 scipy>=1.10
 PyWavelets>=1.4
 pandas>=1.5
+scikit-image>=0.19
+Pillow>=9.0

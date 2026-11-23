@@ -87,9 +87,12 @@ def _extract_independent(channel_u8, shape):
 
 
 @pytest.fixture(scope="module")
-def rows_96():
-    """Run penuh 6 channel x 16 kondisi (1 ulangan) = 96 baris; dipakai banyak tes."""
+def rows_54():
+    """Run penuh 6 channel x 9 kondisi (1 ulangan) = 54 baris; dipakai banyak tes."""
     return er.run_all_experiments(n_repeats=1)
+
+
+rows_96 = rows_54  # alias kompatibilitas
 
 
 # ===========================================================================
@@ -182,10 +185,10 @@ def test_empat_serangan_dapat_dipanggil(data):
 
 def test_parameter_grid_sesuai_rancangan():
     grid = {s.key: (s.parameter, s.values, s.is_random) for s in er.DEFAULT_ATTACK_GRID}
-    assert grid["gaussian"] == ("variance", (0.001, 0.005, 0.01, 0.02), True)
-    assert grid["saltpepper"] == ("amount", (0.01, 0.03, 0.05, 0.10), True)
-    assert grid["jpeg"] == ("quality", (90, 70, 50, 30), False)
-    assert grid["median"] == ("kernel_size", (3, 5, 7), False)
+    assert grid["gaussian"] == ("variance", (0.01, 0.05), True)
+    assert grid["saltpepper"] == ("amount", (0.05, 0.10), True)
+    assert grid["jpeg"] == ("quality", (50, 20), False)
+    assert grid["median"] == ("kernel_size", (5, 9), False)
     fungsi = {s.key: s.function for s in er.DEFAULT_ATTACK_GRID}
     assert fungsi == {"gaussian": gaussian_noise, "saltpepper": salt_and_pepper,
                       "jpeg": jpeg_compression, "median": median_filtering}
@@ -221,37 +224,37 @@ def test_psnr_rgb_utuh_terpisah_dari_channel(data):
 # ===========================================================================
 
 def test_jumlah_baris_diharapkan():
-    assert er.expected_row_count(n_repeats=1) == 96
-    assert er.expected_row_count(n_repeats=10) == 528
-    assert er.expected_row_count(channels=("Y",), n_repeats=10) == 88
-    assert er.expected_row_count(hosts=("a", "b"), n_repeats=1) == 192
+    assert er.expected_row_count(n_repeats=1) == 54
+    assert er.expected_row_count(n_repeats=10) == 270
+    assert er.expected_row_count(channels=("Y",), n_repeats=10) == 45
+    assert er.expected_row_count(hosts=("a", "b"), n_repeats=1) == 108
 
 
-def test_seluruh_skenario_96_baris(rows_96):
-    assert len(rows_96) == er.expected_row_count(n_repeats=1) == 96
-    ids = [r["experiment_id"] for r in rows_96]
-    assert len(set(ids)) == 96                                    # tanpa duplikat
-    assert all(r["status"] == "success" for r in rows_96)
-    assert all(set(r) == set(er.ROW_KEYS) for r in rows_96)
-    assert sum(r["condition"] == "No Attack" for r in rows_96) == 6
-    assert sum(r["condition"] == "With Attack" for r in rows_96) == 90
+def test_seluruh_skenario_54_baris(rows_54):
+    assert len(rows_54) == er.expected_row_count(n_repeats=1) == 54
+    ids = [r["experiment_id"] for r in rows_54]
+    assert len(set(ids)) == 54                                    # tanpa duplikat
+    assert all(r["status"] == "success" for r in rows_54)
+    assert all(set(r) == set(er.ROW_KEYS) for r in rows_54)
+    assert sum(r["condition"] == "No Attack" for r in rows_54) == 6
+    assert sum(r["condition"] == "With Attack" for r in rows_54) == 48
     for ch in ALL_CHANNELS:
-        per_channel = [r for r in rows_96 if r["channel"] == ch]
-        assert len(per_channel) == 16
+        per_channel = [r for r in rows_54 if r["channel"] == ch]
+        assert len(per_channel) == 9
         count = {}
         for r in per_channel:
             count[r["attack_type"]] = count.get(r["attack_type"], 0) + 1
-        assert count == {None: 1, "Gaussian Noise": 4, "Salt and Pepper": 4,
-                         "JPEG Compression": 4, "Median Filtering": 3}
+        assert count == {None: 1, "Gaussian Noise": 2, "Salt and Pepper": 2,
+                         "JPEG Compression": 2, "Median Filtering": 2}
 
 
-def test_pengulangan_serangan_acak_528_baris_per_pasangan(data):
+def test_pengulangan_serangan_acak_270_baris_per_pasangan(data):
     host, wm = data
     rows = er.run_combination(HOST, WATERMARK, host, wm, "Y", n_repeats=10)
-    assert len(rows) == 88
-    assert len({r["experiment_id"] for r in rows}) == 88
+    assert len(rows) == 45
+    assert len({r["experiment_id"] for r in rows}) == 45
     gauss = [r for r in rows if r["attack_type"] == "Gaussian Noise"]
-    assert len(gauss) == 40 and sorted({r["repeat"] for r in gauss}) == list(range(10))
+    assert len(gauss) == 20 and sorted({r["repeat"] for r in gauss}) == list(range(10))
     assert all(r["repeat"] is None for r in rows if r["attack_type"] in
                ("JPEG Compression", "Median Filtering", None))
 
@@ -284,18 +287,18 @@ def test_sumber_serangan_tidak_berubah(data):
             arr[0, 0] = 0
 
 
-def test_psnr_attack_turun_seiring_kualitas_jpeg(rows_96):
+def test_psnr_attack_turun_seiring_kualitas_jpeg(rows_54):
     for ch in ALL_CHANNELS:
-        jpeg = {r["attack_parameter"]: r["PSNR_attack"] for r in rows_96
+        jpeg = {r["attack_parameter"]: r["PSNR_attack"] for r in rows_54
                 if r["channel"] == ch and r["attack_type"] == "JPEG Compression"}
-        assert jpeg[90] > jpeg[70] > jpeg[50] > jpeg[30]
-        ber = {r["attack_parameter"]: r["BER"] for r in rows_96
+        assert jpeg[50] > jpeg[20]
+        ber = {r["attack_parameter"]: r["BER"] for r in rows_54
                if r["channel"] == ch and r["attack_type"] == "JPEG Compression"}
-        assert ber[90] <= ber[30]
+        assert ber[50] <= ber[20]
 
 
-def test_baris_tidak_mengisi_metrik_yang_tidak_dihitung(rows_96):
-    for r in rows_96:
+def test_baris_tidak_mengisi_metrik_yang_tidak_dihitung(rows_54):
+    for r in rows_54:
         if r["condition"] == "No Attack":
             assert r["PSNR_attack"] is None and r["SSIM_attack"] is None
             assert all(r[k] is not None for k in ("PSNR_channel", "SSIM_channel", "NCC", "BER"))
@@ -322,16 +325,16 @@ def test_derive_seed_deterministik_dan_berbeda():
     assert s not in variasi and len(variasi) == 4
 
 
-def test_seed_berpasangan_antar_channel(rows_96):
+def test_seed_berpasangan_antar_channel(rows_54):
     def seeds(channel):
         return {r["experiment_id"].split("_", 3)[3].split("_", 1)[1]: r["seed"]
-                for r in rows_96 if r["channel"] == channel and r["seed"] is not None}
+                for r in rows_54 if r["channel"] == channel and r["seed"] is not None}
     referensi = seeds("R")
-    assert len(referensi) == 8
+    assert len(referensi) == 4
     for ch in ALL_CHANNELS[1:]:
         assert seeds(ch) == referensi
-    assert len(set(referensi.values())) == 8              # seed tiap kondisi berbeda
-    assert all(r["seed"] is None for r in rows_96 if r["attack_type"] in
+    assert len(set(referensi.values())) == 4              # seed tiap kondisi berbeda
+    assert all(r["seed"] is None for r in rows_54 if r["attack_type"] in
                ("JPEG Compression", "Median Filtering"))
 
 
@@ -467,16 +470,16 @@ def test_checkpoint_jsonl(tmp_path):
     assert len(path.read_text(encoding="utf-8").splitlines()) == 1
 
 
-def test_hitung_ulang_beberapa_baris_dengan_jalur_terpisah(data, rows_96):
+def test_hitung_ulang_beberapa_baris_dengan_jalur_terpisah(data, rows_54):
     """Tiga baris dihitung ulang dari nol dengan fungsi paket lain; BER memakai Package 03."""
     host, wm = data
-    by_id = {r["experiment_id"]: r for r in rows_96}
+    by_id = {r["experiment_id"]: r for r in rows_54}
     kasus = [
         ("R", "4.2.03_logo_RGB_R_no_attack", None),
-        ("Y", "4.2.03_logo_YCbCr_Y_gaussian_0.005_r00", ("gaussian", 0.005)),
+        ("Y", "4.2.03_logo_YCbCr_Y_gaussian_0.01_r00", ("gaussian", 0.01)),
         ("Cb", "4.2.03_logo_YCbCr_Cb_jpeg_50", ("jpeg", 50)),
         ("G", "4.2.03_logo_RGB_G_median_5", ("median", 5)),
-        ("B", "4.2.03_logo_RGB_B_saltpepper_0.03_r00", ("saltpepper", 0.03)),
+        ("B", "4.2.03_logo_RGB_B_saltpepper_0.05_r00", ("saltpepper", 0.05)),
     ]
     for channel, exp_id, attack in kasus:
         row = by_id[exp_id]

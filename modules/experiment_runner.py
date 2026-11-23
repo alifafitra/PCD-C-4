@@ -116,18 +116,18 @@ class AttackSpec:
 
 DEFAULT_ATTACK_GRID = (
     AttackSpec("Gaussian Noise", "gaussian", gaussian_noise, "variance",
-               (0.001, 0.005, 0.01, 0.02), True),
+               (0.01, 0.05), True),
     AttackSpec("Salt and Pepper", "saltpepper", salt_and_pepper, "amount",
-               (0.01, 0.03, 0.05, 0.10), True),
+               (0.05, 0.10), True),
     AttackSpec("JPEG Compression", "jpeg", jpeg_compression, "quality",
-               (90, 70, 50, 30), False),
+               (50, 20), False),
     AttackSpec("Median Filtering", "median", median_filtering, "kernel_size",
-               (3, 5, 7), False),
+               (5, 9), False),
 )
 
 DEFAULT_HOSTS = ("4.2.03.png",)
 DEFAULT_WATERMARKS = ("logo.png",)
-DEFAULT_N_REPEATS = 10
+DEFAULT_N_REPEATS = 1
 DEFAULT_BASE_SEED = 42
 
 CONDITION_NO_ATTACK = "No Attack"
@@ -334,6 +334,7 @@ def run_no_attack_experiment(
     emb: EmbeddedChannel,
     include_rgb_metrics: bool = True,
     raise_on_error: bool = False,
+    vm: Optional[Any] = None,
 ) -> Dict[str, Any]:
     """
     Skenario No Attack: ekstraksi dari base_u8, lalu imperceptibility dan robustness.
@@ -355,6 +356,10 @@ def run_no_attack_experiment(
             emb.original, emb.watermarked, host_rgb, watermarked_rgb))
         row.update(evaluate_robustness(emb.watermark, recovered))
         row["status"] = "success"
+        if vm is not None:
+            if watermarked_rgb is None:
+                watermarked_rgb = _assemble_rgb(emb)
+            vm.save_experiment_visual(row["experiment_id"], watermarked_rgb, recovered)
     except Exception as exc:
         _mark_failed(row, stage, exc)
         if raise_on_error:
@@ -367,6 +372,7 @@ def run_attack_experiment(
     emb: EmbeddedChannel,
     scenario: Scenario,
     raise_on_error: bool = False,
+    vm: Optional[Any] = None,
 ) -> Dict[str, Any]:
     """
     Skenario With Attack: serangan pada base_u8 (salinan; sumber tidak berubah),
@@ -389,6 +395,12 @@ def run_attack_experiment(
         stage = "evaluation"
         row.update(evaluate_robustness(emb.watermark, recovered, emb.base_u8, attacked))
         row["status"] = "success"
+        if vm is not None:
+            from modules.visual_manager import assemble_attacked_rgb
+            attacked_rgb = assemble_attacked_rgb(
+                emb.host_rgb, attacked, emb.color_space, emb.channel
+            )
+            vm.save_experiment_visual(row["experiment_id"], attacked_rgb, recovered)
     except Exception as exc:
         _mark_failed(row, stage, exc)
         if raise_on_error:
@@ -414,6 +426,7 @@ def run_combination(
     include_rgb_metrics: bool = True,
     raise_on_error: bool = False,
     on_row: Optional[Callable[[Dict[str, Any]], None]] = None,
+    vm: Optional[Any] = None,
 ) -> List[Dict[str, Any]]:
     """
     Menjalankan SEMUA skenario (No Attack + semua serangan) untuk satu kombinasi dengan
@@ -440,6 +453,9 @@ def run_combination(
 
     try:
         emb = embed_channel(host_name, watermark_name, host_rgb, watermark, channel, delta)
+        if vm is not None:
+            watermarked_rgb = _assemble_rgb(emb)
+            vm.save_embedding_result(watermarked_rgb, emb.color_space, emb.channel, emb.base_u8)
     except Exception as exc:
         if raise_on_error:
             raise
@@ -449,9 +465,9 @@ def run_combination(
 
     for sc in scenarios:
         if sc.spec is None:
-            emit(run_no_attack_experiment(emb, include_rgb_metrics, raise_on_error))
+            emit(run_no_attack_experiment(emb, include_rgb_metrics, raise_on_error, vm=vm))
         else:
-            emit(run_attack_experiment(emb, sc, raise_on_error))
+            emit(run_attack_experiment(emb, sc, raise_on_error, vm=vm))
     return rows
 
 
@@ -509,6 +525,7 @@ def run_all_experiments(
     progress: Optional[Callable[[int, int, Dict[str, Any]], None]] = None,
     include_rgb_metrics: bool = True,
     raise_on_error: bool = False,
+    visual_dir: Optional[Any] = None,
 ) -> List[Dict[str, Any]]:
     """
     Menjalankan seluruh eksperimen: setiap (host x watermark x channel) di-embed SATU
@@ -528,6 +545,7 @@ def run_all_experiments(
         progress   : callback opsional progress(selesai, total, baris).
         include_rgb_metrics: hitung PSNR_rgb/SSIM_rgb pada baris No Attack.
         raise_on_error: True -> kesalahan skenario dilempar ulang (untuk debugging).
+        visual_dir : direktori untuk menyimpan gambar aktual tiap tahapan eksperimen.
 
     Returns:
         list[dict]; panjangnya sama dengan expected_row_count(...). Kunci tiap baris =
@@ -555,6 +573,17 @@ def run_all_experiments(
     total = expected_row_count(hosts, watermarks, channels, attacks, n_repeats)
     host_images = _load_all(hosts, load_host_image, preprocess_host)
     watermark_images = _load_all(watermarks, load_watermark_image, preprocess_watermark)
+
+    vm = None
+    if visual_dir is not None:
+        from modules.visual_manager import VisualManager
+        vm = VisualManager(visual_dir)
+        for h_name in hosts:
+            h_rgb, _ = host_images.get(h_name, (None, None))
+            for w_name in watermarks:
+                w_bin, _ = watermark_images.get(w_name, (None, None))
+                if h_rgb is not None and w_bin is not None:
+                    vm.save_original_images(h_rgb, w_bin, h_name, w_name)
 
     checkpoint_file = None
     if checkpoint_path is not None:
@@ -590,11 +619,15 @@ def run_all_experiments(
                         host_name, watermark_name, host_rgb, watermark, channel,
                         delta=delta, attacks=attacks, n_repeats=n_repeats,
                         base_seed=base_seed, include_rgb_metrics=include_rgb_metrics,
-                        raise_on_error=raise_on_error, on_row=on_row,
+                        raise_on_error=raise_on_error, on_row=on_row, vm=vm,
                     )
     finally:
         if checkpoint_file is not None:
             checkpoint_file.close()
+
+    if vm is not None:
+        manifest = vm.build_manifest(rows)
+        vm.generate_html_viewer(manifest)
 
     n_failed = sum(1 for row in rows if row["status"] != "success")
     if n_failed:
@@ -610,7 +643,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     """Menjalankan eksperimen penuh dan mencetak ringkasan jumlah baris."""
     parser = argparse.ArgumentParser(description="Experiment runner watermarking DWT-DCT.")
     parser.add_argument("--repeats", type=int, default=DEFAULT_N_REPEATS,
-                        help="ulangan serangan acak (default 10)")
+                        help="ulangan serangan acak (default 1)")
     parser.add_argument("--seed", type=int, default=DEFAULT_BASE_SEED, help="seed awal (default 42)")
     parser.add_argument("--delta", type=float, default=float(config.QIM_DELTA),
                         help="quantization step QIM (default config.QIM_DELTA)")

@@ -18,6 +18,7 @@ DATASET_WATERMARK_DIR = PROJECT_ROOT / "dataset" / "watermark"
 OUTPUT_DIR = PROJECT_ROOT / "outputs"
 OUTPUT_METRICS_DIR = OUTPUT_DIR / "metrics"   # CSV statistik
 OUTPUT_FIGURES_DIR = OUTPUT_DIR / "figures"   # gambar visualisasi
+OUTPUT_VISUAL_DIR = OUTPUT_DIR / "visual_results"  # gambar visual tahapan eksperimen
 
 # ---------------------------------------------------------------- INPUT
 SUPPORTED_EXTENSIONS = (".png", ".jpg", ".jpeg")   # huruf besar/kecil diabaikan
