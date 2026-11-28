@@ -243,22 +243,14 @@ def compute_extraction_statistics(
         stats["shapes_match"] = shapes_match
 
         if not shapes_match:
-            logger.warning(
-                "compute_extraction_statistics: shape watermark asli %s "
-                "berbeda dengan watermark hasil %s. BER dihitung pada "
-                "elemen yang dapat dibandingkan.",
-                watermark_original.shape, watermark_recovered.shape,
+            raise ValueError(
+                f"compute_extraction_statistics: shape watermark asli "
+                f"{watermark_original.shape} tidak sama dengan watermark hasil "
+                f"{watermark_recovered.shape}."
             )
-            # Ambil minimum elemen untuk perbandingan
-            flat_orig = watermark_original.ravel()
-            flat_recv = watermark_recovered.ravel()
-            n_compare = min(len(flat_orig), len(flat_recv))
-            flat_orig = flat_orig[:n_compare]
-            flat_recv = flat_recv[:n_compare]
-        else:
-            flat_orig = watermark_original.ravel()
-            flat_recv = watermark_recovered.ravel()
-            n_compare = n_bits
+        flat_orig = watermark_original.ravel()
+        flat_recv = watermark_recovered.ravel()
+        n_compare = n_bits
 
         # Hitung BER
         wrong_bits = np.sum(flat_orig != flat_recv)

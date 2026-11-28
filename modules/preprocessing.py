@@ -133,14 +133,43 @@ def to_grayscale(image: np.ndarray) -> np.ndarray:
     raise ValueError(f"Watermark harus (H, W) atau (H, W, 3), diterima {image.shape}")
 
 
+def pad_to_square(image: np.ndarray, pad_value: int = 255) -> np.ndarray:
+    """
+    Menambahkan padding seragam (default putih 255) pada sisi yang lebih pendek
+    sehingga citra berbentuk bujur sangkar tanpa memotong atau mendistorsi rasio aspek.
+    Mendukung citra 2D (H, W) maupun 3D (H, W, C).
+    """
+    if not isinstance(image, np.ndarray) or image.ndim not in (2, 3):
+        raise ValueError("pad_to_square membutuhkan array 2D atau 3D")
+    h, w = image.shape[:2]
+    if h == w:
+        return image.copy()
+    side = max(h, w)
+    top = (side - h) // 2
+    bottom = side - h - top
+    left = (side - w) // 2
+    right = side - w - left
+    if image.ndim == 2:
+        return np.pad(image, ((top, bottom), (left, right)), mode="constant", constant_values=pad_value)
+    return np.pad(
+        image,
+        ((top, bottom), (left, right), (0, 0)),
+        mode="constant",
+        constant_values=pad_value,
+    )
+
+
 def resize_watermark(
     gray: np.ndarray,
     size: Optional[Tuple[int, int]] = None,
     interpolation: Optional[str] = None,
+    keep_aspect: Optional[bool] = None,
+    pad_value: int = 255,
 ) -> np.ndarray:
     """
     Resize grayscale ke `size` = (tinggi, lebar), default config.WATERMARK_SIZE (32, 32).
-    Aspek rasio TIDAK dipertahankan (hasil dipaksa tepat 32x32 sesuai kesepakatan).
+    Jika `keep_aspect` True (default config.WATERMARK_KEEP_ASPECT), citra di-pad ke
+    bujur sangkar dengan `pad_value` terlebih dahulu agar rasio aspek terjaga.
     """
     if gray.ndim != 2:
         raise ValueError("resize_watermark membutuhkan citra grayscale 2D")
@@ -148,9 +177,11 @@ def resize_watermark(
     name = interpolation or config.WATERMARK_INTERPOLATION
     if name not in _INTERPOLATION:
         raise ValueError(f"Interpolasi '{name}' tidak dikenal: {list(_INTERPOLATION)}")
-    if gray.shape == (th, tw):
-        return gray.copy()
-    return cv2.resize(gray, (tw, th), interpolation=_INTERPOLATION[name])   # dsize = (lebar, tinggi)
+    use_aspect = getattr(config, "WATERMARK_KEEP_ASPECT", True) if keep_aspect is None else keep_aspect
+    src = pad_to_square(gray, pad_value=pad_value) if (use_aspect and th == tw) else gray
+    if src.shape == (th, tw):
+        return src.copy()
+    return cv2.resize(src, (tw, th), interpolation=_INTERPOLATION[name])   # dsize = (lebar, tinggi)
 
 
 def binarize_watermark(
@@ -202,21 +233,23 @@ def validate_binary_watermark(wm: np.ndarray) -> None:
 
 def preprocess_watermark(image: np.ndarray, return_steps: bool = False) -> Union[np.ndarray, Dict]:
     """
-    Pipeline lengkap: grayscale -> resize 32x32 -> threshold -> validasi.
+    Pipeline lengkap: grayscale -> (pad aspek rasio) -> resize 32x32 -> threshold -> validasi.
 
     Args:
         image: watermark asli RGB (H, W, 3) uint8 atau grayscale (H, W) uint8.
-        return_steps: True -> dict berisi {"gray", "resized", "binary", "threshold"}.
+        return_steps: True -> dict berisi {"gray", "padded", "resized", "binary", "threshold"}.
 
     Returns:
         Watermark biner (32, 32) uint8 {0, 1}, atau dict jika return_steps.
     """
     gray = to_grayscale(image)
-    resized = resize_watermark(gray)
+    use_aspect = getattr(config, "WATERMARK_KEEP_ASPECT", True)
+    padded = pad_to_square(gray, pad_value=255) if use_aspect else gray.copy()
+    resized = resize_watermark(padded, keep_aspect=False)
     binary, thr = binarize_watermark(resized, return_threshold=True)
     validate_binary_watermark(binary)
     if return_steps:
-        return {"gray": gray, "resized": resized, "binary": binary, "threshold": thr}
+        return {"gray": gray, "padded": padded, "resized": resized, "binary": binary, "threshold": thr}
     return binary
 
 

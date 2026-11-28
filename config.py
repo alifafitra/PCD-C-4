@@ -34,6 +34,7 @@ ALL_CHANNELS = RGB_CHANNELS + YCBCR_CHANNELS
 
 # ------------------------------------------------------------ WATERMARK
 WATERMARK_SIZE = (32, 32)      # (tinggi, lebar) - kesepakatan kelompok
+WATERMARK_KEEP_ASPECT = True           # True: pad putih ke bujur sangkar agar rasio aspek terjaga
 WATERMARK_INTERPOLATION = "area"       # "area" | "linear" | "cubic" | "nearest"
 WATERMARK_THRESHOLD_METHOD = "otsu"    # "otsu" | "fixed"
 WATERMARK_FIXED_THRESHOLD = 127        # dipakai jika method == "fixed" (piksel > nilai => putih)
@@ -50,4 +51,6 @@ DCT_BLOCK_SIZE = 8
 # Quantization step untuk QIM embedding dan extraction.
 # Nilai ini HARUS identik antara embedding dan extraction.
 # Nilai lebih besar → watermark lebih robust, kualitas citra lebih rendah.
-QIM_DELTA = 30.0
+# Delta 60.0 dipilih sebagai kompromi kualitas citra (~47 dB) dan robustness
+# (Delta 80.0 lebih tangguh pada noise/filtering, namun PSNR turun ke ~44.7 dB).
+QIM_DELTA = 60.0

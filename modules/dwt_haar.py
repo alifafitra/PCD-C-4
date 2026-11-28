@@ -18,7 +18,7 @@ Konvensi PyWavelets (pywt.dwt2):
 Boundary mode:
     Gunakan 'periodization' agar sub-band LL berukuran tepat N/2 × M/2
     untuk input berukuran N × M (N dan M genap).
-    Ini PENTING agar 512 × 512 → LL 512 × 512 untuk host 1024 × 1024.
+    Ini PENTING agar host 512 × 512 → LL 256 × 256.
 
     Mode 'periodization' (alias 'per') adalah satu-satunya mode PyWavelets
     yang menjamin ukuran sub-band = ceil(N/2) = N/2 untuk N genap.

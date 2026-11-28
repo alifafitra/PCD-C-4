@@ -436,10 +436,11 @@ class TestKonsistensiPackage03:
             assert calculate_ber(wm, ext) == pytest.approx(ber03, abs=1e-15)
 
     def test_perbedaan_perilaku_ukuran_berbeda_terdokumentasi(self):
-        # Package 03 memotong diam-diam (BER 0,0 pada contoh ini); Package 04 menolak.
+        # Package 03 dan Package 04 sama-sama menolak shape yang tidak cocok.
         from modules.watermark_statistics import compute_extraction_statistics
         wm = _watermark()
-        assert compute_extraction_statistics(wm[:16, :], wm)["ber"] == 0.0
+        with pytest.raises(ValueError):
+            compute_extraction_statistics(wm[:16, :], wm)
         with pytest.raises(ValueError):
             calculate_ber(wm, wm[:16, :])
 
@@ -488,8 +489,8 @@ def test_integrasi_tanpa_serangan(pipeline, name):
     assert robust["NCC"] == pytest.approx(1.0, abs=1e-12)
 
     imperceptibility = evaluate_imperceptibility(original, watermarked)
-    # Rentang kasar yang masuk akal untuk Δ = 30 (terukur +-53 dB pada data repo)
-    assert 50.0 < imperceptibility["PSNR_channel"] < 57.0
+    # Rentang kasar yang masuk akal untuk Δ = 60 (terukur +-47 dB pada data repo)
+    assert 44.0 < imperceptibility["PSNR_channel"] < 52.0
     assert 0.99 < imperceptibility["SSIM_channel"] <= 1.0
 
 

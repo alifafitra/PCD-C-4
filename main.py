@@ -8,31 +8,21 @@ Menjalankan seluruh pipeline watermarking end-to-end:
 4. Evaluasi imperceptibility (PSNR, SSIM) & robustness (NCC, BER).
 5. Penyimpanan otomatis gambar visual tiap tahapan (Original, Embedding, Attacked, Extraction).
 6. Pembuatan laporan CSV, visualisasi grafik PNG, dan ringkasan teks.
-7. Pembuatan antarmuka visualisasi interaktif (Web Dashboard & Standalone HTML).
+7. Pembuatan antarmuka visualisasi interaktif (Standalone HTML).
 
 Penggunaan:
-    python main.py                # eksperimen penuh default (528 baris) + simpan visual
-    python main.py --repeats 1    # uji coba cepat (96 baris) + simpan visual
-    python main.py --app          # meluncurkan Dashboard Visual Interaktif (Streamlit)
+    python main.py                # eksperimen default (54 baris) + simpan visual
+    python main.py --repeats 1    # 1 ulangan per kondisi (54 baris) + simpan visual
 """
 from __future__ import annotations
 
 import argparse
-import subprocess
-import sys
 import time
 from pathlib import Path
 
 import config
 from modules.experiment_runner import expected_row_count, run_all_experiments
 from modules.report_generator import generate_all_reports
-
-
-def launch_app():
-    """Meluncurkan antarmuka visual interaktif Streamlit."""
-    app_file = config.PROJECT_ROOT / "app.py"
-    print("\nMeluncurkan Dashboard Visual Interaktif Streamlit...")
-    subprocess.run([sys.executable, "-m", "streamlit", "run", str(app_file)])
 
 
 def main(argv=None) -> int:
@@ -67,16 +57,7 @@ def main(argv=None) -> int:
         action="store_true",
         help="Lewati penyimpanan berkas gambar visual tiap tahapan",
     )
-    parser.add_argument(
-        "--app",
-        action="store_true",
-        help="Buka langsung Dashboard Visual Interaktif (Streamlit)",
-    )
     args = parser.parse_args(argv)
-
-    if args.app:
-        launch_app()
-        return 0
 
     output_dir = Path(args.output_dir)
     metrics_dir = output_dir / "metrics"
@@ -147,8 +128,6 @@ def main(argv=None) -> int:
         print(f"   - Web Viewer HTML  : {html_dashboard}")
         print("\nCARA MEMBUKA VISUALISASI:")
         print(f"   * Buka langsung file HTML di browser : {html_dashboard}")
-        print("   * Buka Dashboard Interaktif Streamlit : python main.py --app")
-        print("                                           (atau: streamlit run app.py)")
 
     print("=" * 78)
     print(f"Pipeline Selesai Sukses dalam {time.perf_counter() - t0:.1f} detik!")

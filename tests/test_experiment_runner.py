@@ -146,15 +146,15 @@ def test_with_attack_satu_baris(data):
     assert row["seed"] is None and row["repeat"] is None
     assert row["experiment_id"] == "4.2.03_logo_RGB_G_jpeg_70"
 
-    _, _, base = _independent_pipeline(host, wm, "G")
+    original, _, base = _independent_pipeline(host, wm, "G")
     attacked = jpeg_compression(base, quality=70)
     recovered = _extract_independent(attacked, wm.shape)
     # NCC/BER: watermark asli <-> hasil ekstraksi dari citra terserang
     assert row["BER"] == pytest.approx(float(np.mean(recovered != wm)), abs=1e-15)
     assert row["NCC"] == pytest.approx(
         np.corrcoef(wm.ravel().astype(float), recovered.ravel().astype(float))[0, 1], abs=1e-12)
-    # PSNR_attack: base_u8 <-> terserang (BUKAN float64 watermarked, BUKAN host asli)
-    assert row["PSNR_attack"] == pytest.approx(_psnr_numpy(base, attacked), abs=1e-9)
+    # PSNR_attack: host asli <-> terserang (mengukur total distorsi embedding + attack)
+    assert row["PSNR_attack"] == pytest.approx(_psnr_numpy(original, attacked), abs=1e-9)
     # metrik embedding tidak diulang pada baris serangan
     for key in ("PSNR_channel", "SSIM_channel", "PSNR_rgb", "SSIM_rgb"):
         assert row[key] is None
@@ -185,10 +185,10 @@ def test_empat_serangan_dapat_dipanggil(data):
 
 def test_parameter_grid_sesuai_rancangan():
     grid = {s.key: (s.parameter, s.values, s.is_random) for s in er.DEFAULT_ATTACK_GRID}
-    assert grid["gaussian"] == ("variance", (0.01, 0.05), True)
-    assert grid["saltpepper"] == ("amount", (0.05, 0.10), True)
+    assert grid["gaussian"] == ("variance", (0.001, 0.005), True)
+    assert grid["saltpepper"] == ("amount", (0.01, 0.03), True)
     assert grid["jpeg"] == ("quality", (50, 20), False)
-    assert grid["median"] == ("kernel_size", (5, 9), False)
+    assert grid["median"] == ("kernel_size", (3, 5), False)
     fungsi = {s.key: s.function for s in er.DEFAULT_ATTACK_GRID}
     assert fungsi == {"gaussian": gaussian_noise, "saltpepper": salt_and_pepper,
                       "jpeg": jpeg_compression, "median": median_filtering}
@@ -208,8 +208,8 @@ def test_enam_channel_tanpa_pencampuran(data):
     for r in rows:
         original, watermarked, _ = _independent_pipeline(host, wm, r["channel"])
         assert r["PSNR_channel"] == pytest.approx(_psnr_numpy(original, watermarked), abs=1e-9)
-    # PSNR_channel tiap channel ~53 dB (rentang kasar; bukan hasil penelitian final)
-    assert all(50 < r["PSNR_channel"] < 57 for r in rows)
+    # PSNR_channel tiap channel ~47 dB pada Delta=60 (rentang kasar; bukan hasil penelitian final)
+    assert all(44 < r["PSNR_channel"] < 52 for r in rows)
 
 
 def test_psnr_rgb_utuh_terpisah_dari_channel(data):
@@ -476,14 +476,14 @@ def test_hitung_ulang_beberapa_baris_dengan_jalur_terpisah(data, rows_54):
     by_id = {r["experiment_id"]: r for r in rows_54}
     kasus = [
         ("R", "4.2.03_logo_RGB_R_no_attack", None),
-        ("Y", "4.2.03_logo_YCbCr_Y_gaussian_0.01_r00", ("gaussian", 0.01)),
+        ("Y", "4.2.03_logo_YCbCr_Y_gaussian_0.001_r00", ("gaussian", 0.001)),
         ("Cb", "4.2.03_logo_YCbCr_Cb_jpeg_50", ("jpeg", 50)),
-        ("G", "4.2.03_logo_RGB_G_median_5", ("median", 5)),
-        ("B", "4.2.03_logo_RGB_B_saltpepper_0.05_r00", ("saltpepper", 0.05)),
+        ("G", "4.2.03_logo_RGB_G_median_3", ("median", 3)),
+        ("B", "4.2.03_logo_RGB_B_saltpepper_0.01_r00", ("saltpepper", 0.01)),
     ]
     for channel, exp_id, attack in kasus:
         row = by_id[exp_id]
-        _, _, base = _independent_pipeline(host, wm, channel)
+        original, _, base = _independent_pipeline(host, wm, channel)
         if attack is None:
             terserang = base
         else:
@@ -500,5 +500,5 @@ def test_hitung_ulang_beberapa_baris_dengan_jalur_terpisah(data, rows_54):
         ber03 = compute_extraction_statistics(recovered, wm)["ber"]
         assert row["BER"] == pytest.approx(ber03, abs=1e-15), exp_id
         if attack is not None:
-            assert row["PSNR_attack"] == pytest.approx(_psnr_numpy(base, terserang), abs=1e-9)
+            assert row["PSNR_attack"] == pytest.approx(_psnr_numpy(original, terserang), abs=1e-9)
             assert not np.array_equal(base, terserang)          # serangan benar-benar mengubah citra

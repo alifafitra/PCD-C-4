@@ -127,7 +127,7 @@ Evaluasi dilakukan pada dua dimensi utama:
 ### Tahap 3: Penyisipan dan Ekstraksi QIM (Package 03)
 - **Modul**: `qim_embedding.py`, `qim_extraction.py`, `watermark_statistics.py`, `delta_selection.py`.
 - **Penyisipan Watermark (Embedding)**:
-  - Menggunakan kuantisasi bertingkat **Quantization Index Modulation (QIM)** dengan parameter langkah kuantisasi $\Delta = 30.0$.
+  - Menggunakan kuantisasi bertingkat **Quantization Index Modulation (QIM)** dengan parameter langkah kuantisasi $\Delta = 60.0$ (dipilih sebagai kompromi kualitas citra $\approx 47\text{ dB}$ dan ketahanan; pada simulasi, $\Delta = 80.0$ lebih tangguh terhadap noise dan filtering namun PSNR turun ke $\approx 44.7\text{ dB}$).
   - Untuk setiap koefisien $c$ dan bit watermark $w \in \{0, 1\}$:
     $$c' = \text{round}\left(\frac{c - w \cdot \frac{\Delta}{2}}{\Delta}\right) \cdot \Delta + w \cdot \frac{\Delta}{2}$$
     - Jika $w = 0$: koefisien dikuantisasi ke kelipatan genap $\Delta$.
@@ -145,11 +145,11 @@ Evaluasi dilakukan pada dua dimensi utama:
 
 ### Tahap 4: Simulasi Serangan Pemrosesan Citra (Package 04)
 - **Modul**: `attack_simulation.py`.
-- Citra channel ter-watermark diuji terhadap 4 kategori serangan digital representatif:
-  1. **Gaussian Noise**: Menambahkan derau acak Gaussian dengan $\mu = 0$ dan variansi $\sigma^2 \in \{0.01, 0.05\}$.
-  2. **Salt & Pepper Noise**: Mengubah proporsi piksel acak menjadi nilai ekstrem $0$ atau $255$ dengan densitas *amount* $\in \{0.05, 0.10\}$.
-  3. **JPEG Compression**: Kompresi lossy JPEG menggunakan quantizer DCT standar pada kualitas *quality* $\in \{50, 20\}$ (deterministik).
-  4. **Median Filtering**: Filter non-linear penghalus citra dengan ukuran kernel ganjil $\in \{5 \times 5, 9 \times 9\}$ (deterministik).
+- Citra channel ter-watermark diuji terhadap 4 kategori serangan digital representatif (2 variasi per serangan):
+  1. **Gaussian Noise**: Menambahkan derau acak Gaussian dengan $\mu = 0$ dan variansi $\sigma^2 \in \{0.001, 0.005\}$ pada skala $[0, 1]$.
+  2. **Salt & Pepper Noise**: Mengubah proporsi piksel acak menjadi nilai ekstrem $0$ atau $255$ dengan densitas *amount* $\in \{0.01, 0.03\}$.
+  3. **JPEG Compression**: Kompresi lossy JPEG per-channel (mode `"L"` grayscale, tanpa *chroma subsampling* 4:2:0) pada kualitas *quality* $\in \{50, 20\}$ (deterministik).
+  4. **Median Filtering**: Filter non-linear penghalus citra dengan ukuran kernel ganjil $\in \{3 \times 3, 5 \times 5\}$ (deterministik).
   5. **No Attack**: Kondisi kontrol tanpa gangguan fisik untuk memvalidasi rekoveri lossless.
 
 ### Tahap 5: Evaluasi Metrik Kinerja (Package 04)

@@ -116,13 +116,13 @@ class AttackSpec:
 
 DEFAULT_ATTACK_GRID = (
     AttackSpec("Gaussian Noise", "gaussian", gaussian_noise, "variance",
-               (0.01, 0.05), True),
+               (0.001, 0.005), True),
     AttackSpec("Salt and Pepper", "saltpepper", salt_and_pepper, "amount",
-               (0.05, 0.10), True),
+               (0.01, 0.03), True),
     AttackSpec("JPEG Compression", "jpeg", jpeg_compression, "quality",
                (50, 20), False),
     AttackSpec("Median Filtering", "median", median_filtering, "kernel_size",
-               (5, 9), False),
+               (3, 5), False),
 )
 
 DEFAULT_HOSTS = ("4.2.03.png",)
@@ -393,7 +393,7 @@ def run_attack_experiment(
         stage = "extraction"
         recovered = _extract(attacked, emb.watermark.shape, emb.delta)
         stage = "evaluation"
-        row.update(evaluate_robustness(emb.watermark, recovered, emb.base_u8, attacked))
+        row.update(evaluate_robustness(emb.watermark, recovered, emb.original, attacked))
         row["status"] = "success"
         if vm is not None:
             from modules.visual_manager import assemble_attacked_rgb
@@ -583,7 +583,16 @@ def run_all_experiments(
             for w_name in watermarks:
                 w_bin, _ = watermark_images.get(w_name, (None, None))
                 if h_rgb is not None and w_bin is not None:
-                    vm.save_original_images(h_rgb, w_bin, h_name, w_name)
+                    w_raw_rgb = load_watermark_image(w_name)
+                    w_steps = preprocess_watermark(w_raw_rgb, return_steps=True)
+                    vm.save_original_images(
+                        h_rgb,
+                        w_bin,
+                        h_name,
+                        w_name,
+                        watermark_raw_rgb=w_raw_rgb,
+                        watermark_padded=w_steps.get("padded"),
+                    )
 
     checkpoint_file = None
     if checkpoint_path is not None:

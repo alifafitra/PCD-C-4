@@ -122,23 +122,15 @@ Opsi argumen CLI yang tersedia pada `main.py`:
 - `--seed <int>`: Seed dasar reprodusibilitas (default: `42`).
 - `--output-dir <path>`: Direktori penyimpanan hasil (default: `outputs/`).
 - `--no-visuals`: Lewati penyimpanan berkas gambar visual tiap tahapan.
-- `--app`: Meluncurkan Dashboard Visual Interaktif (Streamlit).
 
 ### 3. Membuka Antarmuka Visual Interaktif (Visual Results)
 
-Tersedia **dua cara** untuk mengakses antarmuka visual hasil eksperimen:
-
-1. **Dashboard Interaktif Streamlit** (Fitur Lengkap, Filter Interaktif, Metrik Real-time):
-   ```bash
-   python main.py --app
-   # atau
-   streamlit run app.py
-   ```
-2. **Standalone Web Viewer HTML** (Tanpa Membutuhkan Server, Cukup Buka di Browser):
-   Buka file berikut langsung di peramban web (Chrome/Edge/Firefox):
-   ```text
-   outputs/visual_results/index.html
-   ```
+**Standalone Web Viewer HTML** (Tanpa Membutuhkan Server, Cukup Buka di Browser):
+Buka file berikut langsung di peramban web (Chrome/Edge/Firefox):
+```text
+outputnew/visual_results/index.html
+```
+*(Untuk hasil eksperimen awal juga tersedia di `outputs/visual_results/index.html`.)*
 
 ### 4. Menjalankan Modul Mandiri (CLI Opsional)
 
@@ -184,15 +176,15 @@ Parameter default diatur terpusat pada [config.py](file:///d:/SEMESTER5/PCD/PCD-
 
 | Komponen | Parameter | Nilai Default |
 |---|---|---|
-| **Watermark** | Resolusi / Format | $32 \times 32$ piksel, Biner $\{0, 1\}$ |
-| **QIM Step** | Delta ($\Delta$) | `30.0` |
+| **Watermark** | Resolusi / Format | $32 \times 32$ piksel (aspect-ratio padding), Biner $\{0, 1\}$ |
+| **QIM Step** | Delta ($\Delta$) | `60.0` *(kompromi kualitas $\approx 47\text{ dB}$ & robustness; $\Delta=80.0$ lebih tangguh dengan PSNR $\approx 44.7\text{ dB}$)* |
 | **DWT** | Wavelet & Level | Haar, Level 1 (Subband LL $256 \times 256$) |
 | **DCT** | Ukuran Blok & Posisi | Blok $8 \times 8$, Koefisien Frekuensi Menengah $(2, 3)$ |
 | **Channel Diuji** | RGB & YCbCr | $R, G, B, Y, Cb, Cr$ (6 channel) |
-| **Gaussian Noise** | Variance ($\sigma^2$) | `0.001`, `0.005`, `0.01`, `0.02` |
-| **Salt & Pepper** | Amount | `0.01`, `0.03`, `0.05`, `0.10` |
-| **JPEG Compression** | Quality Factor ($Q$) | `90`, `70`, `50`, `30` |
-| **Median Filtering** | Kernel Size | $3 \times 3$, $5 \times 5$, $7 \times 7$ |
+| **Gaussian Noise** | Variance ($\sigma^2$) | `0.001`, `0.005` |
+| **Salt & Pepper** | Amount | `0.01`, `0.03` |
+| **JPEG Compression** | Quality Factor ($Q$) | `50`, `20` *(kompresi per-channel mode grayscale `"L"`)* |
+| **Median Filtering** | Kernel Size | $3 \times 3$, $5 \times 5$ |
 
 ---
 

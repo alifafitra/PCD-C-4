@@ -28,16 +28,9 @@ Alur Extraction (BLIND):
 
 Strategi Pemilihan Blok:
     Raster order — blok dipilih berdasarkan urutan kiri-ke-kanan, atas-ke-bawah.
-    Untuk LL 512×512 → grid 64×64 blok → 4.096 blok total:
-        1.024 blok pertama: indeks (gi, gj) untuk gi=0..15, gj=0..63
-        (raster order: gi=0,gj=0 → gi=0,gj=63 → gi=1,gj=0 → ... → gi=15,gj=63)
-
-    Rincian: 1.024 blok pertama dalam urutan raster dari 4.096 blok.
-    Ini sama dengan baris pertama 16 × 64 = 1.024 blok, bukan 32×32 blok.
-    
-    CATATAN PENTING: 1.024 blok = 32×32 blok (watermark 32×32) diambil dengan cara:
-    flatten raster → ambil 1.024 pertama → reshape ke (32, 32).
-    Jadi blok ke-k (urutan raster) → koefisien baris k//32, kolom k%32 pada output 32×32.
+    Untuk host 512×512 → LL 256×256 → grid 32×32 blok → 1.024 blok total:
+        Seluruh 1.024 blok digunakan dalam urutan raster:
+        gi=0..31, gj=0..31 (100% kapasitas blok untuk watermark 32×32).
 
 Dependencies:
     modules/dwt_haar.py, modules/dct_transform.py

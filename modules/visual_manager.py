@@ -100,8 +100,10 @@ class VisualManager:
         watermark_binary: np.ndarray,
         host_name: str = "host",
         watermark_name: str = "watermark",
+        watermark_raw_rgb: Optional[np.ndarray] = None,
+        watermark_padded: Optional[np.ndarray] = None,
     ) -> Dict[str, str]:
-        """Menyimpan citra host asli dan watermark asli."""
+        """Menyimpan citra host asli dan tiga tahap visualisasi watermark (asli, padded, biner 32x32)."""
         host_stem = Path(host_name).stem
         wm_stem = Path(watermark_name).stem
 
@@ -112,7 +114,7 @@ class VisualManager:
         # Simpan host RGB
         Image.fromarray(host_rgb.astype(np.uint8)).save(host_path)
 
-        # Simpan watermark asli (32x32 dan versi scaled 256x256)
+        # Simpan watermark biner asli (32x32 dan versi scaled 256x256)
         wm_u8 = (watermark_binary * 255).astype(np.uint8)
         Image.fromarray(wm_u8).save(wm_path)
 
@@ -124,6 +126,19 @@ class VisualManager:
             "watermark_original": f"original/{wm_scaled_path.name}",
             "watermark_raw": f"original/{wm_path.name}",
         }
+
+        # Tahap 1: Logo asli (RGB/RGBA) sebelum padding & binarisasi
+        if watermark_raw_rgb is not None:
+            raw_logo_path = self.orig_dir / f"logo_{wm_stem}_raw.png"
+            Image.fromarray(np.asarray(watermark_raw_rgb, dtype=np.uint8)).save(raw_logo_path)
+            res["watermark_logo_raw"] = f"original/{raw_logo_path.name}"
+
+        # Tahap 2: Logo setelah penanganan alpha + aspect-ratio white padding
+        if watermark_padded is not None:
+            padded_logo_path = self.orig_dir / f"logo_{wm_stem}_padded.png"
+            Image.fromarray(np.asarray(watermark_padded, dtype=np.uint8)).save(padded_logo_path)
+            res["watermark_logo_padded"] = f"original/{padded_logo_path.name}"
+
         self.originals.update(res)
         return res
 
@@ -628,6 +643,24 @@ class VisualManager:
 
         function renderOriginals() {{
             const grid = document.getElementById('originalGrid');
+            const rawLogo = DATA.originals.watermark_logo_raw ? `
+                <div class="card">
+                    <img src="${{DATA.originals.watermark_logo_raw}}" alt="Logo Asli" onclick="openModal(this.src)">
+                    <div class="card-body">
+                        <div class="card-title">1. Logo Asli (Raw)</div>
+                        <div class="card-meta">Citra Logo Asli sebelum preprocessing</div>
+                        <div class="badge-list"><span class="badge info">Logo Asli</span></div>
+                    </div>
+                </div>` : '';
+            const paddedLogo = DATA.originals.watermark_logo_padded ? `
+                <div class="card">
+                    <img src="${{DATA.originals.watermark_logo_padded}}" alt="Logo Padded" onclick="openModal(this.src)">
+                    <div class="card-body">
+                        <div class="card-title">2. Logo Alpha + Aspect Padding</div>
+                        <div class="card-meta">Komposit latar putih + padding bujur sangkar</div>
+                        <div class="badge-list"><span class="badge info">Aspect Preserved</span></div>
+                    </div>
+                </div>` : '';
             grid.innerHTML = `
                 <div class="card">
                     <img src="${{DATA.originals.host_image}}" alt="Host" onclick="openModal(this.src)">
@@ -637,12 +670,14 @@ class VisualManager:
                         <div class="badge-list"><span class="badge info">Host 4.2.03.png</span></div>
                     </div>
                 </div>
+                ${{rawLogo}}
+                ${{paddedLogo}}
                 <div class="card">
                     <img src="${{DATA.originals.watermark_original}}" alt="Watermark" onclick="openModal(this.src)">
                     <div class="card-body">
-                        <div class="card-title">Original Watermark</div>
-                        <div class="card-meta">Citra Tanda Air (32x32 Biner {0, 1})</div>
-                        <div class="badge-list"><span class="badge info">Logo.png</span></div>
+                        <div class="card-title">3. Watermark Biner (32x32)</div>
+                        <div class="card-meta">Citra Tanda Air Biner {{0, 1}} siap embed</div>
+                        <div class="badge-list"><span class="badge info">32x32 Otsu</span></div>
                     </div>
                 </div>
             `;

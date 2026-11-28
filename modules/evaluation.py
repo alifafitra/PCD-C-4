@@ -20,8 +20,8 @@ PENENTUAN OBJEK PEMBANDING (dilakukan oleh PEMANGGIL, mis. experiment runner)
         PSNR_channel / SSIM_channel : channel asli      <-> channel watermarked
         PSNR_rgb     / SSIM_rgb     : host RGB asli     <-> host RGB watermarked (tambahan)
         NCC / BER                   : watermark asli    <-> watermark hasil ekstraksi
-        PSNR_attack / SSIM_attack   : channel watermarked yang dibulatkan ke uint8
-                                      (sumber serangan)  <-> channel terserang
+        PSNR_attack / SSIM_attack   : channel host asli <-> channel terserang
+                                      (mengukur total distorsi embedding + attack)
 
 CATATAN
     * data_range selalu 255 (tetap), BUKAN rentang aktual citra. Channel watermarked
