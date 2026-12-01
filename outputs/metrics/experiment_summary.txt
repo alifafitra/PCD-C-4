@@ -1,7 +1,7 @@
 ==============================================================================
 RINGKASAN HASIL EKSPERIMEN - WATERMARKING HYBRID DWT-DCT (RGB vs YCbCr)
 ==============================================================================
-Dibuat otomatis oleh report_generator.py pada 2026-11-24 00:07:34.
+Dibuat otomatis oleh report_generator.py pada 2026-11-27 23:00:51.
 Ringkasan ini DESKRIPTIF dan hanya bersumber dari data eksperimen; tidak menggantikan
 analisis ilmiah peneliti dan tidak memuat uji signifikansi statistik.
 
@@ -31,7 +31,7 @@ Median Filtering     12        12      0
 
 Host image      : 4.2.03.png
 Watermark image : logo.png
-Nilai Δ (QIM)   : 30
+Nilai Δ (QIM)   : 60
 Ulangan per kombinasi parameter - Gaussian Noise: 1
 Ulangan per kombinasi parameter - Salt and Pepper: 1
 Ulangan per kombinasi parameter - JPEG Compression: 1
@@ -52,25 +52,25 @@ Ulangan per kombinasi parameter - Median Filtering: 1
 
 3. IMPERCEPTIBILITY - No Attack (PSNR dan SSIM channel pembawa)
 ------------------------------------------------------------------------------
-[Host: 4.2.03.png | Watermark: logo.png | Δ (QIM) = 30]
+[Host: 4.2.03.png | Watermark: logo.png | Δ (QIM) = 60]
 color_space channel PSNR_channel SSIM_channel PSNR_rgb* SSIM_rgb*  status
-        RGB       R        53.66       0.9993     57.97    0.9998 success
-        RGB       G        53.42       0.9994     57.69    0.9998 success
-        RGB       B        53.69       0.9995     57.94    0.9998 success
-      YCbCr       Y        53.56       0.9994     53.12    0.9993 success
-      YCbCr      Cb        53.21       0.9982     52.58    0.9993 success
-      YCbCr      Cr        53.21       0.9981     53.54    0.9993 success
+        RGB       R        47.56       0.9972     52.03    0.9990 success
+        RGB       G        47.61       0.9979     52.13    0.9993 success
+        RGB       B        47.57       0.9978     52.02    0.9992 success
+      YCbCr       Y        47.68       0.9976     47.36    0.9976 success
+      YCbCr      Cb        46.68       0.9924     46.26    0.9975 success
+      YCbCr      Cr        46.34       0.9906     46.97    0.9972 success
 (* tambahan, lihat bagian 2)
-- PSNR tertinggi : B = 53.69 dB
-  PSNR terendah  : Cr = 53.21 dB
-  selisih tertinggi-terendah antar-channel = 0.48 dB (< 0.5 dB: selisih kecil; jangan ditafsirkan sebagai keunggulan tanpa analisis lebih lanjut)
-- SSIM tertinggi : B = 0.9995
-  SSIM terendah  : Cr = 0.9981
-  selisih tertinggi-terendah antar-channel = 0.0014
+- PSNR tertinggi : Y = 47.68 dB
+  PSNR terendah  : Cr = 46.34 dB
+  selisih tertinggi-terendah antar-channel = 1.35 dB
+- SSIM tertinggi : G = 0.9979
+  SSIM terendah  : Cr = 0.9906
+  selisih tertinggi-terendah antar-channel = 0.0073
 
 4. ROBUSTNESS - No Attack (ekstraksi tanpa serangan: NCC dan BER)
 ------------------------------------------------------------------------------
-[Host: 4.2.03.png | Watermark: logo.png | Δ (QIM) = 30]
+[Host: 4.2.03.png | Watermark: logo.png | Δ (QIM) = 60]
 color_space channel    NCC    BER  status
         RGB       R 1.0000 0.0000 success
         RGB       G 1.0000 0.0000 success
@@ -88,87 +88,87 @@ color_space channel    NCC    BER  status
 NCC lebih tinggi = watermark lebih mirip aslinya; BER lebih rendah = lebih sedikit bit salah.
 Nilai di bawah adalah RATA-RATA; std, min, max, dan n ada di summary_with_attack.csv.
 
-[Host: 4.2.03.png | Watermark: logo.png | Δ (QIM) = 30]
+[Host: 4.2.03.png | Watermark: logo.png | Δ (QIM) = 60]
 
 Gaussian Noise  (n sukses per titik: 1; gagal total: 0)
   NCC rata-rata:
-  channel variance=0.01 variance=0.05
-        R       -0.0271       -0.0318
-        G       -0.0206       -0.0590
-        B        0.0023       -0.0384
-        Y       -0.0310       -0.0397
-       Cb       -0.0110       -0.0535
-       Cr       -0.0259       -0.0645
+  channel variance=0.001 variance=0.005
+        R         0.8510         0.2248
+        G         0.8316         0.2094
+        B         0.8255         0.2266
+        Y         0.8436         0.2060
+       Cb         0.8374         0.2011
+       Cr         0.8394         0.2248
   BER rata-rata:
-  channel variance=0.01 variance=0.05
-        R        0.5137        0.5146
-        G        0.5117        0.5273
-        B        0.5020        0.5215
-        Y        0.5166        0.5186
-       Cb        0.5068        0.5264
-       Cr        0.5146        0.5332
-  Rata-rata lintas parameter - NCC tertinggi: B = -0.0180; selisih tertinggi-terendah antar-channel = 0.0272 (< 0.05: selisih kecil; jangan ditafsirkan sebagai keunggulan tanpa analisis lebih lanjut)
-  Rata-rata lintas parameter - BER terendah : B = 0.5117; selisih tertinggi-terendah antar-channel = 0.0122 (< 0.02: selisih kecil; jangan ditafsirkan sebagai keunggulan tanpa analisis lebih lanjut)
+  channel variance=0.001 variance=0.005
+        R         0.0693         0.3838
+        G         0.0781         0.3896
+        B         0.0811         0.3848
+        Y         0.0723         0.3926
+       Cb         0.0752         0.3965
+       Cr         0.0742         0.3838
+  Rata-rata lintas parameter - NCC tertinggi: R = 0.5379; selisih tertinggi-terendah antar-channel = 0.0187 (< 0.05: selisih kecil; jangan ditafsirkan sebagai keunggulan tanpa analisis lebih lanjut)
+  Rata-rata lintas parameter - BER terendah : R = 0.2266; selisih tertinggi-terendah antar-channel = 0.0093 (< 0.02: selisih kecil; jangan ditafsirkan sebagai keunggulan tanpa analisis lebih lanjut)
 
 Salt and Pepper  (n sukses per titik: 1; gagal total: 0)
   NCC rata-rata:
-  channel amount=0.05 amount=0.1
-        R      0.0424     0.0620
-        G      0.0688    -0.0372
-        B      0.0385     0.0100
-        Y      0.0499    -0.0071
-       Cb      0.0210    -0.0684
-       Cr     -0.0074    -0.0488
+  channel amount=0.01 amount=0.03
+        R      0.4994      0.0608
+        G      0.4985      0.0256
+        B      0.4665      0.0470
+        Y      0.5092      0.0329
+       Cb      0.5167      0.0768
+       Cr      0.5318      0.1052
   BER rata-rata:
-  channel amount=0.05 amount=0.1
-        R      0.4775     0.4688
-        G      0.4619     0.5166
-        B      0.4795     0.4951
-        Y      0.4717     0.5039
-       Cb      0.4893     0.5352
-       Cr      0.5049     0.5264
-  Rata-rata lintas parameter - NCC tertinggi: R = 0.0522; selisih tertinggi-terendah antar-channel = 0.0803
-  Rata-rata lintas parameter - BER terendah : R = 0.4731; selisih tertinggi-terendah antar-channel = 0.0425
+  channel amount=0.01 amount=0.03
+        R      0.2422      0.4746
+        G      0.2422      0.4912
+        B      0.2578      0.4785
+        Y      0.2373      0.4834
+       Cb      0.2354      0.4609
+       Cr      0.2305      0.4443
+  Rata-rata lintas parameter - NCC tertinggi: Cr = 0.3185; selisih tertinggi-terendah antar-channel = 0.0618
+  Rata-rata lintas parameter - BER terendah : Cr = 0.3374; selisih tertinggi-terendah antar-channel = 0.0308
 
 JPEG Compression  (n sukses per titik: 1; gagal total: 0)
   NCC rata-rata:
   channel quality=50 quality=20
-        R     0.6995     0.0831
-        G     0.6440     0.1527
-        B     0.6434     0.1102
-        Y     0.7283     0.1751
-       Cb     0.8767     0.1636
-       Cr     0.8940     0.2009
+        R     0.9768     0.6905
+        G     0.9746     0.6943
+        B     0.9852     0.6983
+        Y     0.9811     0.6884
+       Cb     0.9958     0.7084
+       Cr     1.0000     0.6891
   BER rata-rata:
   channel quality=50 quality=20
-        R     0.1494     0.4590
-        G     0.1768     0.4248
-        B     0.1768     0.4453
-        Y     0.1348     0.4121
-       Cb     0.0615     0.4268
-       Cr     0.0527     0.4092
-  Rata-rata lintas parameter - NCC tertinggi: Cr = 0.5474; selisih tertinggi-terendah antar-channel = 0.1706
-  Rata-rata lintas parameter - BER terendah : Cr = 0.2310; selisih tertinggi-terendah antar-channel = 0.0801
+        R     0.0107     0.1465
+        G     0.0117     0.1475
+        B     0.0068     0.1426
+        Y     0.0088     0.1504
+       Cb     0.0020     0.1533
+       Cr     0.0000     0.1650
+  Rata-rata lintas parameter - NCC tertinggi: Cb = 0.8521; selisih tertinggi-terendah antar-channel = 0.0184 (< 0.05: selisih kecil; jangan ditafsirkan sebagai keunggulan tanpa analisis lebih lanjut)
+  Rata-rata lintas parameter - BER terendah : B = 0.0747; selisih tertinggi-terendah antar-channel = 0.0078 (< 0.02: selisih kecil; jangan ditafsirkan sebagai keunggulan tanpa analisis lebih lanjut)
 
 Median Filtering  (n sukses per titik: 1; gagal total: 0)
   NCC rata-rata:
-  channel kernel=5 kernel=9
-        R   0.0930  -0.0094
-        G   0.0696  -0.0401
-        B   0.0338   0.0045
-        Y   0.0653   0.0081
-       Cb   0.1778  -0.0404
-       Cr   0.1869  -0.0604
+  channel kernel=3 kernel=5
+        R   0.5416   0.1790
+        G   0.4716   0.1111
+        B   0.3895   0.1569
+        Y   0.5174   0.1883
+       Cb   0.8790   0.3241
+       Cr   0.8576   0.2391
   BER rata-rata:
-  channel kernel=5 kernel=9
-        R   0.4580   0.5254
-        G   0.4707   0.5342
-        B   0.4824   0.5146
-        Y   0.4707   0.5137
-       Cb   0.4297   0.5508
-       Cr   0.4316   0.5557
-  Rata-rata lintas parameter - NCC tertinggi: Cb = 0.0687; selisih tertinggi-terendah antar-channel = 0.0540
-  Rata-rata lintas parameter - BER terendah : Cb = 0.4902; selisih tertinggi-terendah antar-channel = 0.0122 (< 0.02: selisih kecil; jangan ditafsirkan sebagai keunggulan tanpa analisis lebih lanjut)
+  channel kernel=3 kernel=5
+        R   0.2256   0.4434
+        G   0.2607   0.4707
+        B   0.2959   0.4365
+        Y   0.2334   0.4424
+       Cb   0.0596   0.4551
+       Cr   0.0703   0.4961
+  Rata-rata lintas parameter - NCC tertinggi: Cb = 0.6016; selisih tertinggi-terendah antar-channel = 0.3283
+  Rata-rata lintas parameter - BER terendah : Cb = 0.2573; selisih tertinggi-terendah antar-channel = 0.1089
 
 Catatan interpretasi: peringkat lintas parameter hanya ringkasan kasar. Bacalah tabel per
 parameter dan grafik; satu channel tidak dinyatakan terbaik secara keseluruhan dari satu

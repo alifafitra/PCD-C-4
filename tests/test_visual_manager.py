@@ -64,6 +64,14 @@ def test_visual_manager_lifecycle(tmp_path, dummy_host, dummy_wm):
     assert (vm.root_dir / exp_res["attacked_image"]).exists()
     assert (vm.root_dir / exp_res["extracted_watermark"]).exists()
 
+    # No Attack memakai hasil embedding sebagai citra attacked dan tidak menyimpan duplikat.
+    no_attack_id = "test_exp_no_attack"
+    no_attack_res = vm.save_experiment_visual(
+        no_attack_id, dummy_host, dummy_wm, save_attacked=False
+    )
+    assert "attacked_image" not in no_attack_res
+    assert not (vm.attack_dir / f"{no_attack_id}.png").exists()
+
     # 4. Build manifest
     dummy_row = {
         "experiment_id": exp_id,
@@ -83,9 +91,12 @@ def test_visual_manager_lifecycle(tmp_path, dummy_host, dummy_wm):
         "NCC": 0.98,
         "BER": 0.01,
     }
-    manifest = vm.build_manifest([dummy_row])
+    no_attack_row = {**dummy_row, "experiment_id": no_attack_id,
+                     "condition": "No Attack", "attack_type": "No Attack"}
+    manifest = vm.build_manifest([dummy_row, no_attack_row])
     assert vm.manifest_path.exists()
-    assert len(manifest["experiments"]) == 1
+    assert len(manifest["experiments"]) == 2
+    assert manifest["experiments"][1]["images"]["attacked_image"] == embed_res["watermarked_rgb"]
 
     # 5. Generate HTML
     html_file = vm.generate_html_viewer(manifest)

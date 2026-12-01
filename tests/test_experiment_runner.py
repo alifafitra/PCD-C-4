@@ -194,6 +194,20 @@ def test_parameter_grid_sesuai_rancangan():
                       "jpeg": jpeg_compression, "median": median_filtering}
 
 
+def test_experiment_id_repeat_pertama_tanpa_suffix_dan_tetap_unik():
+    spec = er.AttackSpec(
+        "Gaussian Noise", "gaussian", gaussian_noise, "variance", (0.001,), True
+    )
+    scenarios = list(er._scenarios((spec,), n_repeats=3, base_seed=42))
+    ids = [er._experiment_id("4.2.03.png", "logo.png", "R", sc) for sc in scenarios]
+    assert ids[1:] == [
+        "4.2.03_logo_RGB_R_gaussian_0.001",
+        "4.2.03_logo_RGB_R_gaussian_0.001_r01",
+        "4.2.03_logo_RGB_R_gaussian_0.001_r02",
+    ]
+    assert len(set(ids)) == len(ids)
+
+
 # ===========================================================================
 # 4. Enam channel
 # ===========================================================================
@@ -476,10 +490,10 @@ def test_hitung_ulang_beberapa_baris_dengan_jalur_terpisah(data, rows_54):
     by_id = {r["experiment_id"]: r for r in rows_54}
     kasus = [
         ("R", "4.2.03_logo_RGB_R_no_attack", None),
-        ("Y", "4.2.03_logo_YCbCr_Y_gaussian_0.001_r00", ("gaussian", 0.001)),
+        ("Y", "4.2.03_logo_YCbCr_Y_gaussian_0.001", ("gaussian", 0.001)),
         ("Cb", "4.2.03_logo_YCbCr_Cb_jpeg_50", ("jpeg", 50)),
         ("G", "4.2.03_logo_RGB_G_median_3", ("median", 3)),
-        ("B", "4.2.03_logo_RGB_B_saltpepper_0.01_r00", ("saltpepper", 0.01)),
+        ("B", "4.2.03_logo_RGB_B_saltpepper_0.01", ("saltpepper", 0.01)),
     ]
     for channel, exp_id, attack in kasus:
         row = by_id[exp_id]

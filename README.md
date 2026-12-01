@@ -118,7 +118,7 @@ python main.py --repeats 1
 
 Opsi argumen CLI yang tersedia pada `main.py`:
 - `--repeats <int>`: Jumlah pengulangan serangan acak (default: `1`, menghasilkan 54 skenario).
-- `--delta <float>`: Quantization step QIM $\Delta$ (default: `30.0` sesuai `config.py`).
+- `--delta <float>`: Quantization step QIM $\Delta$ (default: `60.0` sesuai `config.py`).
 - `--seed <int>`: Seed dasar reprodusibilitas (default: `42`).
 - `--output-dir <path>`: Direktori penyimpanan hasil (default: `outputs/`).
 - `--no-visuals`: Lewati penyimpanan berkas gambar visual tiap tahapan.
@@ -128,9 +128,8 @@ Opsi argumen CLI yang tersedia pada `main.py`:
 **Standalone Web Viewer HTML** (Tanpa Membutuhkan Server, Cukup Buka di Browser):
 Buka file berikut langsung di peramban web (Chrome/Edge/Firefox):
 ```text
-outputnew/visual_results/index.html
+outputs/visual_results/index.html
 ```
-*(Untuk hasil eksperimen awal juga tersedia di `outputs/visual_results/index.html`.)*
 
 ### 4. Menjalankan Modul Mandiri (CLI Opsional)
 
@@ -193,7 +192,7 @@ Parameter default diatur terpusat pada [config.py](file:///d:/SEMESTER5/PCD/PCD-
 Setelah `main.py` selesai dieksekusi, aplikasi menghasilkan dua jenis output:
 
 ### 1. Statistical Results (`outputs/metrics/`)
-- `experiment_results.csv`: Data mentah seluruh 528 baris eksperimen.
+- `experiment_results.csv`: Data mentah 54 skenario pada konfigurasi default.
 - `summary_no_attack.csv`: Rangkuman imperceptibility (PSNR & SSIM) kondisi tanpa serangan.
 - `summary_with_attack.csv`: Rangkuman robustness (NCC & BER: mean, std, min, max) per kondisi serangan.
 - `summary_by_attack.csv`: Statistik agregat lintas parameter serangan.
@@ -208,16 +207,9 @@ Setelah `main.py` selesai dieksekusi, aplikasi menghasilkan dua jenis output:
 ### 3. Visual Results (`outputs/visual_results/`)
 - `original/`: Citra host asli dan citra watermark biner asli.
 - `embedding/`: Citra ter-watermark untuk seluruh 6 saluran ($R, G, B, Y, Cb, Cr$).
-- `attacked/`: 528 citra setelah diberi serangan pemrosesan citra digital.
-- `extracted/`: 528 watermark biner hasil ekstraksi aktual dari citra terdistorsi.
+- `attacked/`: Citra hasil delapan variasi serangan untuk enam kanal (48 file). Skenario No Attack memakai ulang aset embedding agar tidak menyimpan salinan identik.
+- `extracted/`: Watermark hasil extraction untuk seluruh 54 skenario.
 - `visual_manifest.json`: Katalog metadata dan pemetaan relasi data eksperimen dengan file gambar.
 - `index.html`: Dashboard visual mandiri interaktif dengan filter dinamis dan modal zoom gambar.
 
 
-### 3. Visual Results (`outputs/visual_results/`)
-- `original/`: Citra host asli dan citra watermark biner asli.
-- `embedding/`: Citra ter-watermark untuk seluruh 6 saluran ($R, G, B, Y, Cb, Cr$).
-- `attacked/`: 528 citra setelah diberi serangan pemrosesan citra digital.
-- `extracted/`: 528 watermark biner hasil ekstraksi aktual dari citra terdistorsi.
-- `visual_manifest.json`: Katalog metadata dan pemetaan relasi data eksperimen dengan file gambar.
-- `index.html`: Dashboard visual mandiri interaktif dengan filter dinamis dan modal zoom gambar.

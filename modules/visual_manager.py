@@ -173,14 +173,14 @@ class VisualManager:
         experiment_id: str,
         attacked_image: np.ndarray,
         extracted_watermark: Optional[np.ndarray] = None,
+        save_attacked: bool = True,
     ) -> Dict[str, str]:
-        """Menyimpan citra setelah serangan dan watermark hasil ekstraksi."""
-        att_path = self.attack_dir / f"{experiment_id}.png"
-        Image.fromarray(attacked_image.astype(np.uint8)).save(att_path)
-
-        res = {
-            "attacked_image": f"attacked/{att_path.name}",
-        }
+        """Menyimpan citra setelah serangan (opsional) dan watermark hasil ekstraksi."""
+        res: Dict[str, str] = {}
+        if save_attacked:
+            att_path = self.attack_dir / f"{experiment_id}.png"
+            Image.fromarray(attacked_image.astype(np.uint8)).save(att_path)
+            res["attacked_image"] = f"attacked/{att_path.name}"
 
         if extracted_watermark is not None:
             ext_path = self.extract_dir / f"{experiment_id}.png"
@@ -239,7 +239,11 @@ class VisualManager:
                     "original_host": self.originals.get("host_image"),
                     "original_watermark": self.originals.get("watermark_original"),
                     "watermarked_image": embed_info.get("watermarked_rgb"),
-                    "attacked_image": att_rel if att_exists else None,
+                    "attacked_image": (
+                        embed_info.get("watermarked_rgb")
+                        if r.get("condition") == "No Attack"
+                        else (att_rel if att_exists else None)
+                    ),
                     "extracted_watermark": ext_rel if ext_exists else None,
                 },
             }
@@ -409,6 +413,13 @@ class VisualManager:
             padding: 24px;
             margin-bottom: 24px;
         }}
+        .figure-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }}
+        .figure-card {{ background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }}
+        .figure-card h4 {{ margin-bottom: 8px; }}
+        .figure-card img {{ display: block; width: 100%; height: 240px; object-fit: contain; background: #fff; cursor: zoom-in; }}
+        .table-wrap {{ overflow-x: auto; }}
+        .results-table {{ width: 100%; border-collapse: collapse; font-size: 0.8rem; white-space: nowrap; }}
+        .results-table th, .results-table td {{ padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }}
         .pipeline-flow {{
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -515,6 +526,7 @@ class VisualManager:
                     <option value="">-- Pilih Experiment ID --</option>
                 </select>
             </div>
+            <button type="button" onclick="resetFilters()">Reset filter</button>
         </div>
 
         <!-- TAB 1: VISUAL COMPARISON -->
@@ -544,6 +556,21 @@ class VisualManager:
                     </div>
                 </div>
                 <div id="compMetrics" class="badge-list" style="margin-top: 14px;"></div>
+            </div>
+            <div class="comparison-container">
+                <h3>Grafik ringkasan run</h3>
+                <p>Grafik merangkum seluruh run dan tidak mengikuti filter skenario.</p>
+                <div class="figure-grid">
+                    <div class="figure-card"><h4>PSNR — No Attack</h4><img src="../figures/psnr_comparison.png" alt="Grafik PSNR No Attack" onclick="openModal(this.src)"></div>
+                    <div class="figure-card"><h4>SSIM — No Attack</h4><img src="../figures/ssim_comparison.png" alt="Grafik SSIM No Attack" onclick="openModal(this.src)"></div>
+                    <div class="figure-card"><h4>NCC — With Attack</h4><img src="../figures/ncc_attack_comparison.png" alt="Grafik NCC With Attack" onclick="openModal(this.src)"></div>
+                    <div class="figure-card"><h4>BER — With Attack</h4><img src="../figures/ber_attack_comparison.png" alt="Grafik BER With Attack" onclick="openModal(this.src)"></div>
+                </div>
+            </div>
+            <div class="comparison-container">
+                <h3>Metrik per skenario</h3>
+                <p id="resultsCount" aria-live="polite"></p>
+                <div class="table-wrap"><table class="results-table"><thead><tr><th>Experiment ID</th><th>Ruang warna</th><th>Kanal</th><th>Serangan</th><th>Parameter</th><th>PSNR</th><th>SSIM</th><th>NCC</th><th>BER</th></tr></thead><tbody id="resultsTableBody"></tbody></table></div>
             </div>
         </div>
 
@@ -576,11 +603,17 @@ class VisualManager:
     <script>
         const DATA = {manifest_json_str};
 
-        function switchTab(name) {{
+        function switchTab(name, button = null) {{
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
             document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-            event.target.classList.add('active');
-            document.getElementById('tab-' + name).classList.add('active');
+            const activeButton = button || document.querySelector(`.tab-btn[onclick^="switchTab('${{name}}'"]`);
+            if (activeButton) activeButton.classList.add('active');
+            const activeContent = document.getElementById('tab-' + name);
+            if (activeContent) activeContent.classList.add('active');
+            const filterSection = document.getElementById('filterSection');
+            if (filterSection) {{
+                filterSection.style.display = ['comparison', 'attacked', 'extraction'].includes(name) ? 'grid' : 'none';
+            }}
         }}
 
         function openModal(src) {{
@@ -600,6 +633,7 @@ class VisualManager:
             renderEmbeddings();
             renderAttacked();
             renderExtractions();
+            renderResultsTable(DATA.experiments);
             if (DATA.experiments.length > 0) {{
                 showComparison(DATA.experiments[0]);
             }}
@@ -694,7 +728,7 @@ class VisualManager:
                     <img src="${{item.watermarked_rgb}}" alt="${{key}}" onclick="openModal(this.src)">
                     <div class="card-body">
                         <div class="card-title">Watermarked Citra (${{item.color_space}} - Channel ${{item.channel}})</div>
-                        <div class="card-meta">Hasil embedding QIM (Delta = 30.0)</div>
+                        <div class="card-meta">Hasil embedding QIM (Delta = ${{DATA.experiments[0]?.qim_delta ?? 'N/A'}})</div>
                         <div class="badge-list">
                             <span class="badge info">${{item.color_space}}</span>
                             <span class="badge success">Channel ${{item.channel}}</span>
@@ -710,18 +744,20 @@ class VisualManager:
             const ch = document.getElementById('filterChannel').value;
             const att = document.getElementById('filterAttack').value;
             const param = document.getElementById('filterParam').value;
+            const expId = document.getElementById('filterExpId').value;
             return DATA.experiments.filter(e => {{
                 if (cs && e.color_space !== cs) return false;
                 if (ch && e.channel !== ch) return false;
                 if (att && e.attack_type !== att) return false;
                 if (param && String(e.attack_parameter) !== param) return false;
+                if (expId && e.experiment_id !== expId) return false;
                 return true;
             }});
         }}
 
         function renderAttacked() {{
             const grid = document.getElementById('attackedGrid');
-            const filtered = getFilteredExperiments().slice(0, 48); // tampilkan sampel agar performa cepat
+            const filtered = getFilteredExperiments();
             grid.innerHTML = '';
             filtered.forEach(exp => {{
                 if (!exp.images.attacked_image) return;
@@ -733,8 +769,8 @@ class VisualManager:
                         <div class="card-title">${{exp.attack_type}}</div>
                         <div class="card-meta">Param: ${{exp.attack_parameter ?? 'N/A'}} | Channel: ${{exp.channel}} (${{exp.color_space}})</div>
                         <div class="badge-list">
-                            <span class="badge info">PSNR: ${{exp.metrics.PSNR_attack ? exp.metrics.PSNR_attack.toFixed(2) + ' dB' : 'N/A'}}</span>
-                            <span class="badge warning">SSIM: ${{exp.metrics.SSIM_attack ? exp.metrics.SSIM_attack.toFixed(4) : 'N/A'}}</span>
+                            <span class="badge info">PSNR: ${{exp.metrics.PSNR_attack !== null ? exp.metrics.PSNR_attack.toFixed(2) + ' dB' : 'N/A'}}</span>
+                            <span class="badge warning">SSIM: ${{exp.metrics.SSIM_attack !== null ? exp.metrics.SSIM_attack.toFixed(4) : 'N/A'}}</span>
                         </div>
                     </div>
                 `;
@@ -744,7 +780,7 @@ class VisualManager:
 
         function renderExtractions() {{
             const grid = document.getElementById('extractionGrid');
-            const filtered = getFilteredExperiments().slice(0, 48);
+            const filtered = getFilteredExperiments();
             grid.innerHTML = '';
             filtered.forEach(exp => {{
                 if (!exp.images.extracted_watermark) return;
@@ -786,21 +822,49 @@ class VisualManager:
             `;
         }}
 
+        function renderResultsTable(experiments) {{
+            const body = document.getElementById('resultsTableBody');
+            const count = document.getElementById('resultsCount');
+            count.textContent = `Menampilkan ${{experiments.length}} dari ${{DATA.experiments.length}} skenario sesuai filter.`;
+            if (!experiments.length) {{
+                body.innerHTML = '<tr><td colspan="9">Tidak ada skenario yang cocok dengan filter aktif.</td></tr>';
+                return;
+            }}
+            const fmt = (value, digits) => value === null || value === undefined || !Number.isFinite(Number(value)) ? 'N/A' : Number(value).toFixed(digits);
+            body.innerHTML = experiments.map(exp => {{
+                const psnr = exp.metrics.PSNR_channel ?? exp.metrics.PSNR_attack;
+                const ssim = exp.metrics.SSIM_channel ?? exp.metrics.SSIM_attack;
+                return `<tr><td>${{exp.experiment_id}}</td><td>${{exp.color_space}}</td><td>${{exp.channel}}</td><td>${{exp.attack_type}}</td><td>${{exp.attack_parameter ?? 'N/A'}}</td><td>${{fmt(psnr, 2)}}</td><td>${{fmt(ssim, 4)}}</td><td>${{fmt(exp.metrics.NCC, 4)}}</td><td>${{fmt(exp.metrics.BER, 4)}}</td></tr>`;
+            }}).join('');
+        }}
+
         function onSelectExpId() {{
             const id = document.getElementById('filterExpId').value;
-            const found = DATA.experiments.find(e => e.experiment_id === id);
-            if (found) {{
-                showComparison(found);
+            applyFilters();
+            if (id) {{
                 switchTab('comparison');
             }}
+        }}
+
+        function resetFilters() {{
+            ['filterCS', 'filterChannel', 'filterAttack', 'filterParam', 'filterExpId'].forEach(id => {{
+                document.getElementById(id).value = '';
+            }});
+            populateParamDropdown();
+            applyFilters();
         }}
 
         function applyFilters() {{
             renderAttacked();
             renderExtractions();
             const filtered = getFilteredExperiments();
+            renderResultsTable(filtered);
             if (filtered.length > 0) {{
                 showComparison(filtered[0]);
+            }} else {{
+                document.getElementById('compTitle').textContent = 'Tidak ada eksperimen yang cocok dengan filter aktif.';
+                document.getElementById('compMetrics').innerHTML = '<span class="badge warning">Ubah atau reset filter untuk melihat data.</span>';
+                ['compHost', 'compWmOrig', 'compWatermarked', 'compAttacked', 'compExtracted'].forEach(id => document.getElementById(id).removeAttribute('src'));
             }}
         }}
 

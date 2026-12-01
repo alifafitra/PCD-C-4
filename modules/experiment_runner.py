@@ -222,7 +222,9 @@ def _experiment_id(host_name: str, watermark_name: str, channel: str, sc: Scenar
         parts.append("no_attack")
     else:
         parts += [sc.spec.key, format(sc.value, "g")]
-        if sc.repeat is not None:
+        # Repeat ke-0 adalah skenario pertama dan tidak perlu suffix. Repeat
+        # berikutnya tetap diberi nomor agar ID tetap unik saat repeats > 1.
+        if sc.repeat is not None and sc.repeat > 0:
             parts.append(f"r{sc.repeat:02d}")
     return "_".join(parts)
 
@@ -359,7 +361,9 @@ def run_no_attack_experiment(
         if vm is not None:
             if watermarked_rgb is None:
                 watermarked_rgb = _assemble_rgb(emb)
-            vm.save_experiment_visual(row["experiment_id"], watermarked_rgb, recovered)
+            vm.save_experiment_visual(
+                row["experiment_id"], watermarked_rgb, recovered, save_attacked=False
+            )
     except Exception as exc:
         _mark_failed(row, stage, exc)
         if raise_on_error:

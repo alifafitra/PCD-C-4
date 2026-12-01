@@ -1,230 +1,169 @@
-# Rangkuman Alur Penelitian dan Arsitektur Program
-## Proyek PCD-C-4: Analisis Performa Watermarking Citra Digital Berbasis Hybrid DWT-DCT pada Ruang Warna RGB dan YCbCr
+# Alur Penelitian dan Implementasi Program
 
----
+## 1. Tujuan dan Batas Dokumentasi
 
-## 1. Pendahuluan dan Konteks Penelitian
+Dokumen ini menjelaskan alur program watermarking citra digital Hybrid DWT-DCT-QIM berdasarkan implementasi Python yang berjalan dari `main.py`. Acuan teknis utama adalah `config.py` dan fungsi dalam `modules/`. Dokumen ini menjelaskan input, preprocessing, embedding, serangan, extraction, evaluasi, dan penyimpanan hasil. Dokumentasi ini tidak membahas tampilan halaman HTML.
 
-Penelitian ini bertujuan untuk menganalisis, mengimplementasikan, dan menguji performa skema *blind digital image watermarking* berbasis hibrida **Discrete Wavelet Transform (DWT)** dan **Discrete Cosine Transform (DCT)** dengan modulasi indeks kuantisasi **Quantization Index Modulation (QIM)**.
+Program membandingkan enam kanal pembawa: R, G, B dari RGB serta Y, Cb, Cr dari YCbCr. Satu kanal diproses untuk setiap kombinasi host dan watermark. Ekstraksi bit tidak memerlukan host asli atau watermark referensi; watermark asli tetap diperlukan untuk menghitung metrik robustness.
 
-Fokus komparatif penelitian ini adalah membandingkan dua ruang warna pada citra pembawa (*host image*):
-1. **Ruang Warna RGB**: Saluran $R$ (Red), $G$ (Green), dan $B$ (Blue).
-2. **Ruang Warna YCbCr**: Saluran $Y$ (Luminance/Kecerahan), $Cb$ (Chrominance-Blue), dan $Cr$ (Chrominance-Red).
+## 2. Konfigurasi dan Titik Masuk
 
-Evaluasi dilakukan pada dua dimensi utama:
-- **Imperceptibility (Kualitas Citra)**: Mengukur seberapa tidak kasat mata perubahan pada citra host setelah penyisipan watermark menggunakan metrik **PSNR** (*Peak Signal-to-Noise Ratio*) dan **SSIM** (*Structural Similarity Index*).
-- **Robustness (Ketahanan Watermark)**: Mengukur seberapa utuh watermark biner dapat diekstraksi kembali setelah citra ter-watermark mengalami berbagai manipulasi/serangan pemrosesan citra digital, diukur menggunakan metrik **NCC** (*Normalized Cross-Correlation*) dan **BER** (*Bit Error Rate*).
+`main.py` menerima argumen `--repeats`, `--delta`, `--seed`, `--output-dir`, dan `--no-visuals`. Nilai default berasal dari konfigurasi dan runner:
 
----
+| Pengaturan | Default | Sumber |
+|---|---:|---|
+| Host | `4.2.03.png` | `modules/experiment_runner.py` |
+| Watermark | `logo.png` | `modules/experiment_runner.py` |
+| Kanal | R, G, B, Y, Cb, Cr | `config.py` |
+| Ukuran watermark | 32 × 32 bit | `config.py` |
+| Delta QIM | 60.0 | `config.py` |
+| Ulangan serangan acak | 1 | `modules/experiment_runner.py` dan `main.py` |
+| Seed dasar | 42 | `modules/experiment_runner.py` dan `main.py` |
+| Direktori hasil | `outputs/` | `config.py` |
 
-## 2. Diagram Alur Penelitian End-to-End
+Nilai `--delta`, `--repeats`, `--seed`, dan direktori output dapat diganti lewat CLI. Jika visualisasi aset eksperimen aktif, runner juga membuat berkas gambar tahapan dan manifest di `outputs/visual_results/`. Opsi `--no-visuals` melewati penyimpanan aset visual tersebut. Setelah eksperimen, `main.py` meneruskan baris hasil ke `modules/report_generator.py`.
 
-```text
-[ Dataset: Host Image (512x512 RGB) ]         [ Dataset: Watermark Image (Logo) ]
-                  │                                            │
-                  ▼                                            ▼
-       [ Preprocessing Host ]                        [ Preprocessing Watermark ]
-         - Validasi uint8 [0, 255]                     - Grayscale & Resize 32x32
-         - Ukuran 512x512 RGB                          - Binarisasi Otsu {0, 1}
-                  │                                            │
-                  ▼                                            │
-       [ Color Space Extraction ]                              │
-      6 Channel: R, G, B, Y, Cb, Cr                            │
-                  │                                            │
-  ┌───────────────┴────────────────────────────┐               │
-  │ Loop untuk setiap Channel (1 s.d. 6):      │               │
-  │                                            │               │
-  │  1. Haar DWT Level-1                       │               │
-  │     Channel (512x512) -> LL (256x256)      │               │
-  │                                            │               │
-  │  2. Blok DCT 8x8 pada LL                   │               │
-  │     1024 blok (32x32 grid)                 │               │
-  │                                            │               │
-  │  3. Seleksi Koefisien Frekuensi Menengah   │               │
-  │     Ambil posisi (u=2, v=3) per blok       │               │
-  │     Matriks Koefisien: C (32x32 float64)   │               │
-  │                                            │               │
-  │  4. QIM Watermark Embedding                │               │
-  │     C + Watermark Binary (32x32) -> C' ◄───┼───────────────┘
-  │     (Quantization step Delta = 30.0)       │
-  │                                            │
-  │  5. Rekonstruksi Channel (IDCT 8x8 + IDWT) │
-  │     C' -> LL' -> Channel Watermarked       │
-  │     Konversi ke uint8 [0, 255]             │
-  │                                            │
-  │  6. Evaluasi Imperceptibility              │
-  │     - PSNR & SSIM Channel vs Asli          │
-  │     - PSNR & SSIM Citra RGB Rekonstruksi   │
-  │                                            │
-  │  7. Simulasi Serangan (15 variasi)         │
-  │     - Gaussian Noise (4 variansi x 10 rep) │
-  │     - Salt & Pepper (4 amount x 10 rep)    │
-  │     - JPEG Compression (4 quality factor)  │
-  │     - Median Filtering (3 kernel size)     │
-  │     - No Attack (Kondisi Kontrol)          │
-  │                                            │
-  │  8. Blind Watermark Extraction             │
-  │     Channel Terdistorsi -> DWT -> DCT      │
-  │     -> Koefisien (2,3) -> Minimum Distance │
-  │     -> Watermark Terekstraksi W* (32x32)   │
-  │                                            │
-  │  9. Evaluasi Robustness                    │
-  │     - NCC(W, W*)                           │
-  │     - BER(W, W*)                           │
-  │     - PSNR_attack & SSIM_attack            │
-  └────────────────────────────────────────────┘
-                  │
-                  ▼
-    [ Agregasi & Pelaporan Otomatis ]
-      - Checkpoint JSONL (528 skenario)
-      - Ekspor Tabel CSV (data mentah & ringkasan)
-      - Visualisasi Grafik Matplotlib (PNG 200 DPI)
-      - Laporan Teks Analisis Deskriptif
+## 3. Urutan Eksekusi
+
+```mermaid
+flowchart TD
+    A[main.py: argumen dan konfigurasi] --> B[Load host dan watermark]
+    B --> C[Preprocessing host dan watermark]
+    C --> D{Untuk setiap host, watermark, dan kanal}
+    D --> E[Embedding sekali pada kanal]
+    E --> F[No Attack: extraction dan evaluasi]
+    E --> G[Serangan pada salinan kanal watermarked]
+    G --> H[Extraction dan evaluasi tiap variasi]
+    F --> I[Baris hasil dan checkpoint JSONL]
+    H --> I
+    I --> J[CSV, tabel ringkasan, grafik PNG, ringkasan teks]
+    I --> K{Visual aset aktif?}
+    K -->|Ya| L[Gambar tahapan dan visual_manifest.json]
+    K -->|Tidak| M[Selesai]
+    J --> M
+    L --> M
 ```
 
----
+`run_all_experiments()` menjalankan kombinasi dan mengirim setiap baris hasil ke callback checkpoint/progress yang tersedia. Untuk konfigurasi default saat ini terdapat satu host, satu watermark, enam kanal, dan sembilan kondisi per kanal: satu No Attack serta delapan variasi serangan. Jumlah yang diharapkan adalah **54 baris**. Ulangan serangan acak akan menambah jumlah baris jika `--repeats` lebih besar dari satu.
 
-## 3. Rincian Teknis Tiap Tahapan Program
+## 4. Input dan Preprocessing
 
-### Tahap 1: Pemuatan Citra dan Preprocessing (Package 01)
-- **Modul**: `image_loader.py`, `preprocessing.py`, `color_conversion.py`, `image_statistics.py`.
-- **Citra Host**:
-  - Dimuat dari direktori `dataset/host/` (misal: `4.2.03.png`).
-  - Divalidasi bertipe data `uint8` dengan 3 saluran warna (RGB) dan rentang piksel $[0, 255]$.
-- **Citra Watermark**:
-  - Dimuat dari direktori `dataset/watermark/` (misal: `logo.png`).
-  - Dikonversi ke citra skala abu-abu (*grayscale*), diubah ukurannya (*resized*) menjadi tepat $32 \times 32$ piksel.
-  - Dilakukan binarisasi adaptif menggunakan metode **Otsu Thresholding** untuk menghasilkan array biner bernilai $\{0, 1\}$.
-- **Ekstraksi Saluran Warna**:
-  - Tiga saluran langsung dari RGB: $R, G, B$.
-  - Konversi warna RGB ke YCbCr menggunakan formula standar **ITU-R BT.601**:
-    $$\begin{bmatrix} Y \\ Cb \\ Cr \end{bmatrix} = \begin{bmatrix} 0.299 & 0.587 & 0.114 \\ -0.168736 & -0.331264 & 0.5 \\ 0.5 & -0.418688 & -0.081312 \end{bmatrix} \begin{bmatrix} R \\ G \\ B \end{bmatrix} + \begin{bmatrix} 0 \\ 128 \\ 128 \end{bmatrix}$$
-  - Saluran $Y, Cb, Cr$ dipertahankan dalam presisi `float64` tanpa pembulatan prematur.
+### 4.1 Pembacaan citra
 
-### Tahap 2: Transformasi Frekuensi Hybrid DWT-DCT (Package 02)
-- **Modul**: `dwt_haar.py`, `dct_transform.py`, `hybrid_dwt_dct.py`, `transform_statistics.py`.
-- **DWT (Discrete Wavelet Transform)**:
-  - Menggunakan wavelet basis **Haar** dengan level dekomposisi $1$ (`level=1`, `mode='periodization'`).
-  - Saluran host berukuran $512 \times 512$ didekomposisi menjadi 4 subband frekuensi berukuran masing-masing $256 \times 256$:
-    - $LL_1$ (*Approximation*): Memuat sebagian besar energi dan informasi spasial citra.
-    - $LH_1$ (*Horizontal detail*).
-    - $HL_1$ (*Vertical detail*).
-    - $HH_1$ (*Diagonal detail*).
-  - Subband $LL_1$ dipilih sebagai lokasi penyisipan karena memiliki kestabilan energi tertinggi terhadap distorsi.
-- **DCT (Discrete Cosine Transform)**:
-  - Subband $LL_1$ ($256 \times 256$) dibagi menjadi blok-blok non-overlapping berukuran $8 \times 8$ piksel.
-  - Jumlah blok total: $\frac{256}{8} \times \frac{256}{8} = 32 \times 32 = 1024$ blok.
-  - Setiap blok $8 \times 8$ ditransformasikan ke domain frekuensi menggunakan DCT 2D tipe II ortonormal:
-    $$F(u, v) = \alpha(u) \alpha(v) \sum_{x=0}^{7} \sum_{y=0}^{7} f(x, y) \cos\left[\frac{(2x+1)u\pi}{16}\right] \cos\left[\frac{(2y+1)v\pi}{16}\right]$$
-- **Seleksi Koefisien Frekuensi Menengah**:
-  - Dari setiap blok DCT $8 \times 8$, diambil satu koefisien pada koordinat frekuensi menengah $(u=2, v=3)$.
-  - Alasan pemilihan frekuensi menengah:
-    - Frekuensi rendah (DC) terlalu sensitif terhadap persepsi visual manusia (merusak PSNR).
-    - Frekuensi tinggi rentan hilang saat citra mengalami kompresi lossy seperti JPEG atau filter pelembut.
-    - Frekuensi menengah memberikan kompromi optimal antara imperceptibility dan robustness.
-  - Matriks koefisien yang terkumpul membentuk array $32 \times 32$ koefisien float64, tepat sesuai dengan jumlah bit watermark ($32 \times 32 = 1024$ bit).
+`modules/image_loader.py` mencari host di `dataset/host/` dan watermark di `dataset/watermark/`. Berkas yang didukung adalah PNG, JPG, dan JPEG. OpenCV membaca data tanpa membuang kanal terlebih dahulu (`IMREAD_UNCHANGED`), kemudian loader menormalisasi hasil menjadi RGB `uint8`:
 
-### Tahap 3: Penyisipan dan Ekstraksi QIM (Package 03)
-- **Modul**: `qim_embedding.py`, `qim_extraction.py`, `watermark_statistics.py`, `delta_selection.py`.
-- **Penyisipan Watermark (Embedding)**:
-  - Menggunakan kuantisasi bertingkat **Quantization Index Modulation (QIM)** dengan parameter langkah kuantisasi $\Delta = 60.0$ (dipilih sebagai kompromi kualitas citra $\approx 47\text{ dB}$ dan ketahanan; pada simulasi, $\Delta = 80.0$ lebih tangguh terhadap noise dan filtering namun PSNR turun ke $\approx 44.7\text{ dB}$).
-  - Untuk setiap koefisien $c$ dan bit watermark $w \in \{0, 1\}$:
-    $$c' = \text{round}\left(\frac{c - w \cdot \frac{\Delta}{2}}{\Delta}\right) \cdot \Delta + w \cdot \frac{\Delta}{2}$$
-    - Jika $w = 0$: koefisien dikuantisasi ke kelipatan genap $\Delta$.
-    - Jika $w = 1$: koefisien dikuantisasi ke kelipatan ganjil $\frac{\Delta}{2}$.
-- **Rekonstruksi Citra**:
-  - Koefisien yang telah termodifikasi $c'$ dikembalikan ke blok masing-masing.
-  - Diterapkan **Inverse DCT (IDCT)** pada setiap blok $8 \times 8$ untuk membentuk kembali subband $LL_1'$.
-  - Diterapkan **Inverse DWT (IDWT)** menggabungkan $LL_1'$ bersama subband detail asli ($LH_1, HL_1, HH_1$) untuk menghasilkan channel ter-watermark $512 \times 512$ float64.
-  - Channel di-rounding dan di-clip ke rentang $[0, 255]$ uint8 untuk menghasilkan citra ter-watermark riil.
-- **Ekstraksi Buta (Blind Extraction)**:
-  - Ekstraksi bersifat *blind* (tidak membutuhkan citra host asli, tidak membutuhkan subband asli, dan tidak membutuhkan watermark referensi).
-  - Citra uji didekomposisi dengan DWT Haar $\rightarrow$ blok DCT $8 \times 8$ pada subband LL $\rightarrow$ koefisien $(2, 3)$ diekstraksi ($c^*$).
-  - Keputusan bit ditentukan berdasarkan jarak minimum kuantisasi terdekat:
-    $$w^* = \arg\min_{b \in \{0, 1\}} \left| c^* - \left(\text{round}\left(\frac{c^* - b \cdot \frac{\Delta}{2}}{\Delta}\right) \cdot \Delta + b \cdot \frac{\Delta}{2}\right)\right|$$
+- Citra grayscale direplikasi ke tiga kanal.
+- Data BGR dari OpenCV diubah ke urutan RGB.
+- Citra RGBA dikompositkan di atas latar putih sebelum kanal alpha dibuang.
+- Data `uint16` dikonversi ke `uint8` dengan pembagian 257 dan pembulatan.
 
-### Tahap 4: Simulasi Serangan Pemrosesan Citra (Package 04)
-- **Modul**: `attack_simulation.py`.
-- Citra channel ter-watermark diuji terhadap 4 kategori serangan digital representatif (2 variasi per serangan):
-  1. **Gaussian Noise**: Menambahkan derau acak Gaussian dengan $\mu = 0$ dan variansi $\sigma^2 \in \{0.001, 0.005\}$ pada skala $[0, 1]$.
-  2. **Salt & Pepper Noise**: Mengubah proporsi piksel acak menjadi nilai ekstrem $0$ atau $255$ dengan densitas *amount* $\in \{0.01, 0.03\}$.
-  3. **JPEG Compression**: Kompresi lossy JPEG per-channel (mode `"L"` grayscale, tanpa *chroma subsampling* 4:2:0) pada kualitas *quality* $\in \{50, 20\}$ (deterministik).
-  4. **Median Filtering**: Filter non-linear penghalus citra dengan ukuran kernel ganjil $\in \{3 \times 3, 5 \times 5\}$ (deterministik).
-  5. **No Attack**: Kondisi kontrol tanpa gangguan fisik untuk memvalidasi rekoveri lossless.
+### 4.2 Citra host
 
-### Tahap 5: Evaluasi Metrik Kinerja (Package 04)
-- **Modul**: `evaluation.py`.
-- **Metrik Imperceptibility**:
-  - **PSNR (Peak Signal-to-Noise Ratio)**:
-    $$\text{PSNR} = 10 \cdot \log_{10}\left(\frac{255^2}{\text{MSE}}\right) \quad (\text{dB})$$
-    Dihitung pada level per-channel dan pada citra utuh 3-channel RGB.
-  - **SSIM (Structural Similarity Index)**:
-    Mengukur kemiripan struktur, luminansi, dan kontras dengan jendela lokal Gaussian ($11 \times 11$, $\sigma = 1.5$):
-    $$\text{SSIM}(x, y) = \frac{(2\mu_x\mu_y + C_1)(2\sigma_{xy} + C_2)}{(\mu_x^2 + \mu_y^2 + C_1)(\sigma_x^2 + \sigma_y^2 + C_2)}$$
-- **Metrik Robustness**:
-  - **NCC (Normalized Cross-Correlation)**:
-    Mengukur korelasi keserupaan bentuk pola watermark asli ($W$) dan terekstraksi ($W^*$):
-    $$\text{NCC} = \frac{\sum_{i} (W_i - \bar{W})(W^*_i - \bar{W}^*)}{\sqrt{\sum_{i} (W_i - \bar{W})^2 \sum_{i} (W^*_i - \bar{W}^*)^2}}$$
-    Nilai ideal $= 1.0$ (korelasi sempurna).
-  - **BER (Bit Error Rate)**:
-    Rasio jumlah bit yang salah terhadap total bit watermark ($N = 1024$):
-    $$\text{BER} = \frac{1}{N} \sum_{i=1}^{N} |W_i - W^*_i|$$
-    Nilai ideal $= 0.0$ (tanpa error), sedangkan nilai $\approx 0.5$ setara dengan tebakan acak.
+`preprocess_host()` memvalidasi bahwa host berupa array RGB `(H, W, 3)` bertipe `uint8`, lalu mengembalikan salinan. Fungsi ini tidak melakukan resize atau normalisasi nilai piksel. Ukuran host yang digunakan eksperimen utama adalah 512 × 512; ukuran itu berasal dari dataset, bukan resize otomatis oleh preprocessing.
 
-### Tahap 6: Eksekusi Eksperimen dan Pelaporan (Package 04 & 05)
-- **Modul**: `experiment_runner.py`, `report_generator.py`, `main.py`.
-- **Desain Jumlah Skenario**:
-  - Jumlah channel: $6$ ($R, G, B, Y, Cb, Cr$).
-  - Kondisi per channel: $1$ (No Attack) $+ 4 \times 10$ (Gaussian) $+ 4 \times 10$ (Salt & Pepper) $+ 4 \times 1$ (JPEG) $+ 3 \times 1$ (Median) $= 88$ skenario.
-  - Total keseluruhan eksperimen: $6 \times 88 = \mathbf{528}$ **skenario baris**.
-- **Pelaporan Otomatis**:
-  - Penyimpanan checkpoint streaming baris demi baris ke file `checkpoint.jsonl`.
-  - Ekspor seluruh tabel agregasi CSV ke folder `outputs/metrics/`.
-  - Pembuatan grafik publikasi batang dan garis beresolusi tinggi (200 DPI) ke `outputs/figures/`.
-  - Pembuatan ringkasan deskriptif teks pada `experiment_summary.txt`.
+### 4.3 Citra watermark
 
----
+`preprocess_watermark()` melakukan tahapan berikut:
 
-## 4. Analisis Hasil Temuan Penelitian Aktual
+1. Mengubah RGB menjadi grayscale dengan konversi RGB OpenCV; citra 2D disalin apa adanya.
+2. Jika rasio aspek bukan persegi, menambahkan padding putih simetris agar menjadi persegi.
+3. Mengubah ukuran menjadi 32 × 32 menggunakan interpolasi area.
+4. Membinarisasi dengan ambang Otsu. Piksel terang menjadi 1 dan gelap menjadi 0.
+5. Memvalidasi ukuran, tipe `uint8`, dan nilai biner `{0, 1}`.
 
-Berdasarkan eksekusi 528 skenario pada citra host `4.2.03.png` dan watermark `logo.png` dengan $\Delta = 30.0$:
+Kebijakan tersebut dikendalikan oleh `WATERMARK_SIZE`, `WATERMARK_KEEP_ASPECT`, `WATERMARK_INTERPOLATION`, dan `WATERMARK_THRESHOLD_METHOD` pada `config.py`.
 
-### A. Performa Imperceptibility (Tanpa Serangan)
-1. **Nilai PSNR Channel**: Seluruh channel mencapai nilai PSNR yang sangat tinggi, berada pada rentang **$53.21\text{ dB} - 53.69\text{ dB}$** (jauh melampaui standar umum citra ter-watermark yang baik yaitu $\ge 38 - 40\text{ dB}$).
-2. **Nilai SSIM Channel**: Seluruh channel memiliki indeks kemiripan struktural **$> 0.998$**, menandakan degradasi visual nyaris tidak terdeteksi oleh mata manusia.
-3. **Rekoveri Watermark Ideal**: Pada kondisi tanpa serangan, seluruh 6 channel menghasilkan **$\text{NCC} = 1.0000$** dan **$\text{BER} = 0.0000$** (1024/1024 bit diekstraksi sempurna).
+## 5. Pemisahan dan Rekonstruksi Kanal
 
-### B. Perbandingan Ketahanan RGB vs YCbCr terhadap Kompresi JPEG
-Tabel berikut merangkum nilai rata-rata NCC / BER pada pengujian kompresi JPEG:
+`modules/color_conversion.py` menyediakan pemisahan kanal dan perakitan kembali citra. Kanal RGB diambil langsung dari array RGB. Untuk YCbCr, host dikonversi dari RGB menggunakan transformasi BT.601 dan direpresentasikan sebagai `float64`; kanal tidak dibulatkan pada tahap pemisahan.
 
-| Saluran | Quality 90 | Quality 70 | Quality 50 | Quality 30 |
-|:---:|:---:|:---:|:---:|:---:|
-| **R** | 0.9961 / 0.0020 | 0.8800 / 0.0596 | 0.6995 / 0.1494 | 0.3503 / 0.3232 |
-| **G** | 0.9980 / 0.0010 | 0.8718 / 0.0635 | 0.6440 / 0.1768 | 0.3150 / 0.3418 |
-| **B** | 0.9961 / 0.0020 | 0.8566 / 0.0713 | 0.6434 / 0.1768 | 0.3510 / 0.3242 |
-| **Y** | 1.0000 / 0.0000 | 0.9213 / 0.0391 | 0.7283 / 0.1348 | 0.3944 / 0.3018 |
-| **Cb** | **1.0000 / 0.0000** | **0.9627 / 0.0186** | **0.8767 / 0.0615** | **0.5583 / 0.2197** |
-| **Cr** | **1.0000 / 0.0000** | **0.9745 / 0.0127** | **0.8940 / 0.0527** | **0.5322 / 0.2383** |
+`config.ALL_CHANNELS` menetapkan urutan R, G, B, Y, Cb, Cr. Pada kanal RGB, hasil embedding menggantikan kanal pembawa terkait, sementara dua kanal RGB lain berasal dari host. Pada kanal YCbCr, hasil kanal pembawa ditempatkan kembali bersama dua kanal YCbCr lain dari host, kemudian dikonversi kembali menjadi RGB `uint8` untuk aset gambar.
 
-#### Temuan Utama:
-- Saluran krominansi **$Cb$ dan $Cr$ pada ruang warna YCbCr memiliki ketahanan kompresi JPEG yang signifikan lebih tinggi** dibandingkan seluruh saluran RGB.
-- Pada kompresi agresif *Quality 50*, saluran $Cr$ dan $Cb$ masih mempertahankan $\text{NCC} \approx 0.88 - 0.89$ dengan $\text{BER} \le 6\%$, sedangkan saluran RGB ($R, G, B$) mengalami degradasi korelasi drastis menjadi $\text{NCC} \approx 0.64 - 0.69$ dengan $\text{BER} \approx 15 - 18\%$.
+## 6. Embedding Hybrid DWT-DCT-QIM
 
----
+Embedding dikoordinasikan oleh `modules/experiment_runner.py` melalui `embed_channel()`. Fungsi ini menjalankan satu embedding untuk setiap kombinasi host, watermark, dan kanal; embedding yang sama dipakai oleh skenario No Attack dan seluruh variasi serangan kanal tersebut.
 
-## 5. Ringkasan Verifikasi dan Pengujian Program
+### 6.1 Haar DWT dan subband LL
 
-| Parameter Verifikasi | Hasil Pengujian | Catatan |
+`prepare_embedding_coefficients()` pada `modules/hybrid_dwt_dct.py` memanggil Haar DWT level 1 dengan mode `periodization` melalui `modules/dwt_haar.py`. Kanal dikonversi menjadi `float64` dan diuraikan menjadi LL, LH, HL, dan HH. Subband LL diteruskan ke tahap DCT; tiga subband detail disimpan dalam konteks transformasi untuk rekonstruksi.
+
+Untuk host dataset 512 × 512, setiap subband berukuran 256 × 256. Ukuran dapat berbeda mengikuti dimensi input yang valid.
+
+### 6.2 Blok DCT dan lokasi koefisien
+
+`modules/dct_transform.py` membagi LL menjadi blok non-overlapping 8 × 8 dan menerapkan DCT tipe II dengan normalisasi ortonormal. `hybrid_dwt_dct.py` memilih koefisien pada posisi `(2, 3)` dari blok-blok secara raster (kiri ke kanan, lalu atas ke bawah). Pada LL berukuran 256 × 256 tersedia kisi 32 × 32 blok, sesuai dengan 1.024 bit watermark.
+
+### 6.3 Kuantisasi QIM dan rekonstruksi
+
+`modules/qim_embedding.py` menyisipkan bit dengan dua lattice kuantisasi yang bergeser setengah langkah. Delta default adalah 60.0 dan nilai yang sama dipakai saat extraction. Setelah koefisien terpilih diubah, program mengganti koefisien dalam blok DCT, menerapkan inverse DCT, lalu inverse DWT bersama subband detail asli. Hasil kanal float64 dibulatkan dan di-clip ke `[0, 255]` untuk membentuk `base_u8`, yaitu kanal ter-watermark yang menjadi sumber extraction dan serangan.
+
+## 7. Skenario Serangan dan Extraction
+
+`DEFAULT_ATTACK_GRID` di `modules/experiment_runner.py` menetapkan variasi berikut:
+
+| Kondisi | Parameter | Acak |
 |---|---|---|
-| **Unit Testing (`pytest`)** | **436 / 436 PASSED** | Seluruh unit test pada 9 file test lulus tanpa kegagalan. |
-| **Integrasi Antar-Modul** | **100% Terhubung** | Input-output Package 01 $\rightarrow$ 02 $\rightarrow$ 03 $\rightarrow$ 04 konsisten. |
-| **Penanganan Dependensi** | **Lengkap** | Dependensi eksternal tercantum di `requirements.txt`. |
-| **Eksekusi 528 Skenario** | **528 Berhasil (0 Gagal)** | Tidak ada *runtime error*, NaN tidak terduga, atau dimensi *mismatch*. |
-| **Ketersediaan Output** | **Lengkap** | Tersedia 5 berkas metrik di `outputs/metrics/` dan 4 gambar grafik di `outputs/figures/`. |
-| **Titik Masuk (Entry Point)** | **`main.py`** | Dapat dijalankan langsung dengan satu baris perintah CLI. |
+| No Attack | Tidak ada | Tidak |
+| Gaussian Noise | Variance 0.001 dan 0.005 | Ya |
+| Salt and Pepper | Amount 0.01 dan 0.03 | Ya |
+| JPEG Compression | Quality 50 dan 20 | Tidak |
+| Median Filtering | Kernel 3 dan 5 | Tidak |
 
----
+Setiap serangan diterapkan **secara terpisah pada kanal pembawa** (`base_u8`), bukan pada keenam kanal sekaligus. Fungsi serangan menghasilkan kanal 2D `uint8`; kanal tersebut dipakai untuk extraction. Noise acak diberi seed turunan dari seed dasar, nama serangan, parameter, dan nomor ulangan memakai CRC32 dan `numpy.random.SeedSequence`. Derivasi seed tidak bergantung pada kanal, sehingga variasi noise yang bersesuaian dapat dibandingkan antar kanal.
 
-## 6. Kesimpulan
+Untuk setiap skenario, `_extract()` di `experiment_runner.py` mengirim kanal yang diuji ke `extract_dct_coefficients()`, yang mengulang Haar DWT, pemrosesan blok DCT, dan pemilihan posisi koefisien yang sama. `extract_watermark_qim()` pada `modules/qim_extraction.py` memilih bit berdasarkan lattice QIM terdekat dan mengembalikan array biner 32 × 32. Extraction tidak memerlukan host asli atau bit watermark asli; keduanya tetap digunakan oleh evaluasi.
 
-Program penelitian digital image watermarking kelompok PCD-C-4 telah **terintegrasi secara utuh, bebas dari kesalahan (bug/error), sinkron secara matematis dan fungsional, serta terbukti valid dalam mengeksekusi 528 skenario eksperimen penelitian secara otomatis dari awal hingga akhir.**
+## 8. Evaluasi Metrik
+
+Perhitungan dilakukan dalam `modules/evaluation.py`; pemilihan pasangan array ditentukan oleh runner.
+
+### 8.1 No Attack
+
+- `PSNR_channel` dan `SSIM_channel`: kanal host asli dibandingkan dengan kanal hasil embedding float64 sebelum pembulatan/clip.
+- `PSNR_rgb` dan `SSIM_rgb`: host RGB asli dibandingkan dengan RGB hasil perakitan embedding yang sudah menjadi `uint8`. Metrik RGB bersifat tambahan.
+- `NCC` dan `BER`: watermark biner asli dibandingkan dengan hasil extraction dari `base_u8`.
+- `PSNR_attack` dan `SSIM_attack` tidak dihitung.
+
+### 8.2 With Attack
+
+- `NCC` dan `BER`: watermark biner asli dibandingkan dengan hasil extraction setelah serangan.
+- Dalam pemanggilan aktual `run_attack_experiment()`, `PSNR_attack` dan `SSIM_attack` menerima `emb.original` sebagai referensi serta kanal hasil serangan sebagai pembanding. Dengan demikian pasangan yang dihitung adalah **kanal host asli terhadap kanal setelah embedding dan serangan**; nilainya mencakup distorsi embedding dan serangan.
+- `PSNR_rgb` dan `SSIM_rgb` tidak dihitung pada baris serangan.
+
+`calculate_psnr()` menggunakan data range tetap 255. `calculate_ssim()` menggunakan `scikit-image` dengan data range 255, channel axis terakhir untuk RGB, dan window default 7 × 7. `calculate_ncc()` menghitung korelasi Pearson zero-mean dan dapat menghasilkan NaN jika korelasi tidak terdefinisi untuk array konstan yang tidak identik. `calculate_ber()` menghitung proporsi bit yang berbeda dan menolak ukuran atau nilai non-biner yang tidak valid.
+
+## 9. Pengelolaan dan Pelaporan Hasil
+
+### 9.1 Runner dan checkpoint
+
+`run_all_experiments()` memuat dan mem-preprocess semua input sekali, lalu mengiterasi host, watermark, dan kanal. Baris hasil memuat ID skenario, identitas input, kanal, kondisi, jenis dan parameter serangan, seed, Delta, metrik, status, dan informasi error jika skenario gagal. Bila `checkpoint_path` diberikan, setiap baris ditulis ke JSONL segera setelah selesai; file checkpoint dibuka ulang dalam mode tulis pada awal run, sehingga bukan mekanisme resume.
+
+`main.py` menetapkan checkpoint ke `outputs/metrics/checkpoint.jsonl`, kecuali direktori output diganti lewat CLI. Setelah runner selesai, `generate_all_reports()` di `modules/report_generator.py` menulis:
+
+- Data hasil lengkap ke `metrics/experiment_results.csv`.
+- Ringkasan No Attack, With Attack, dan per serangan sebagai tiga CSV.
+- Ringkasan deskriptif ke `metrics/experiment_summary.txt`.
+- Grafik PSNR, SSIM, NCC, dan BER ke `figures/`.
+
+Jika visual aset diaktifkan, `modules/visual_manager.py` menyimpan citra original/preprocessing, embedding, hasil serangan, dan extraction di `visual_results/`, serta membentuk `visual_manifest.json`. Kegagalan pemuatan atau pemrosesan skenario dicatat sebagai baris berstatus `failed`; metrik yang gagal tidak diisi dengan nol.
+
+## 10. Peta Modul dan Pengujian
+
+| Modul | Peran dalam alur |
+|---|---|
+| `image_loader.py`, `preprocessing.py` | Membaca, menormalisasi, memvalidasi, dan mempersiapkan host/watermark |
+| `color_conversion.py` | Memisahkan dan merakit kanal RGB/YCbCr |
+| `dwt_haar.py`, `dct_transform.py`, `hybrid_dwt_dct.py` | Transformasi, pemilihan koefisien, dan rekonstruksi kanal |
+| `qim_embedding.py`, `qim_extraction.py` | Menyisipkan dan mengambil kembali bit dengan QIM |
+| `attack_simulation.py` | Implementasi empat keluarga serangan |
+| `evaluation.py` | Menghitung PSNR, SSIM, NCC, dan BER |
+| `experiment_runner.py` | Mengatur kombinasi, skenario, seed, checkpoint, dan visual manager |
+| `report_generator.py` | Membuat CSV hasil/ringkasan, grafik, dan ringkasan teks |
+| `visual_manager.py` | Menyimpan aset eksperimen dan membangun manifest/viewer |
+| `main.py`, `config.py` | CLI, parameter bersama, dan direktori proyek |
+
+Folder `tests/` berisi pengujian unit per modul dan pengujian integrasi pipeline, termasuk runner, pelaporan, transformasi, metrik, dan pengelolaan visual. Keberadaan pengujian tersebut tidak menyatakan bahwa seluruh suite baru saja dijalankan; hasil eksekusi harus dilaporkan terpisah dari dokumentasi alur.
+
+## 11. Batas Verifikasi
+
+Nilai konfigurasi dan urutan proses dalam dokumen ini ditelusuri dari kode sumber. Perhitungan jumlah default 54 berasal dari enam kanal dikali satu No Attack ditambah delapan variasi serangan dengan satu ulangan. Jika konfigurasi, grid serangan, atau fungsi metrik berubah, bagian terkait perlu diperbarui berdasarkan implementasi terbaru.
