@@ -1,12 +1,4 @@
-"""
-test_qim_extraction.py - Unit test untuk modules/qim_extraction.py (Package 03).
-
-Test ini memverifikasi:
-1. Konsistensi antara embedding (qim_embedding.py) dan extraction (qim_extraction.py).
-2. Properti blind extraction.
-3. Validasi input.
-4. Akurasi bit pada kondisi ideal (tanpa noise/serangan).
-"""
+"""Unit test untuk modules/qim_extraction.py."""
 
 import numpy as np
 import pytest
@@ -18,9 +10,7 @@ from modules.qim_extraction import (
 )
 
 
-# ===========================================================================
 # Fixture
-# ===========================================================================
 
 @pytest.fixture
 def sample_coefficients() -> np.ndarray:
@@ -46,9 +36,7 @@ def all_one_watermark() -> np.ndarray:
     return np.ones((32, 32), dtype=np.uint8)
 
 
-# ===========================================================================
-# A. Test Dasar Extraction
-# ===========================================================================
+# Test Dasar Extraction
 
 class TestExtractWatermarkQimBasic:
 
@@ -92,9 +80,7 @@ class TestExtractWatermarkQimBasic:
         assert info["n_bits_extracted"] == 32 * 32
 
 
-# ===========================================================================
-# B. Test Konsistensi Embedding ↔ Extraction
-# ===========================================================================
+# Test Konsistensi Embedding-Extraction
 
 class TestEmbedExtractConsistency:
 
@@ -194,9 +180,7 @@ class TestEmbedExtractConsistency:
         np.testing.assert_array_equal(recovered, wm)
 
 
-# ===========================================================================
-# C. Test Validasi Input
-# ===========================================================================
+# Test Validasi Input
 
 class TestExtractWatermarkQimValidation:
 

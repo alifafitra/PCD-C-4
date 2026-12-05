@@ -1,17 +1,4 @@
-"""
-visual_manager.py - Pengelola dan Penyimpan Visual Hasil Eksperimen Watermarking.
-
-Modul ini bertanggung jawab untuk:
-1. Menyimpan gambar aktual dari setiap tahapan eksperimen:
-   - Original Images: Citra host asli dan watermark asli.
-   - Embedding Results: Citra ter-watermark untuk setiap channel (R, G, B, Y, Cb, Cr).
-   - Attacked Images: Citra setelah diberikan serangan (Gaussian, S&P, JPEG, Median).
-   - Extraction Results: Watermark hasil ekstraksi blind aktual (diperbesar secara tajam).
-2. Menyusun katalog visual (manifest JSON) yang memetakan setiap `experiment_id`
-   ke file-file gambar dan metrik evaluasi (PSNR, SSIM, NCC, BER).
-3. Menghasilkan antarmuka web interaktif standalone (index.html) dengan filter dinamis
-   (Color Space, Channel, Attack Type, Parameter, Experiment ID), modal zoom, dan card grid.
-"""
+"""Penyimpanan aset visual tahapan eksperimen, manifest JSON, dan viewer HTML standalone."""
 from __future__ import annotations
 
 import json
@@ -114,7 +101,6 @@ class VisualManager:
         # Simpan host RGB
         Image.fromarray(host_rgb.astype(np.uint8)).save(host_path)
 
-        # Simpan watermark biner asli (32x32 dan versi scaled 256x256)
         wm_u8 = (watermark_binary * 255).astype(np.uint8)
         Image.fromarray(wm_u8).save(wm_path)
 
@@ -127,13 +113,11 @@ class VisualManager:
             "watermark_raw": f"original/{wm_path.name}",
         }
 
-        # Tahap 1: Logo asli (RGB/RGBA) sebelum padding & binarisasi
         if watermark_raw_rgb is not None:
             raw_logo_path = self.orig_dir / f"logo_{wm_stem}_raw.png"
             Image.fromarray(np.asarray(watermark_raw_rgb, dtype=np.uint8)).save(raw_logo_path)
             res["watermark_logo_raw"] = f"original/{raw_logo_path.name}"
 
-        # Tahap 2: Logo setelah penanganan alpha + aspect-ratio white padding
         if watermark_padded is not None:
             padded_logo_path = self.orig_dir / f"logo_{wm_stem}_padded.png"
             Image.fromarray(np.asarray(watermark_padded, dtype=np.uint8)).save(padded_logo_path)
@@ -208,7 +192,6 @@ class VisualManager:
             att_rel = f"attacked/{exp_id}.png"
             ext_rel = f"extracted/{exp_id}.png"
 
-            # Periksa apakah file benar-benar ada
             att_exists = (self.root_dir / att_rel).exists()
             ext_exists = (self.root_dir / ext_rel).exists()
 

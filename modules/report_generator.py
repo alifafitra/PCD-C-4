@@ -1,38 +1,4 @@
-"""
-report_generator.py - Pembuat laporan hasil eksperimen (Package 04, Tahap 4).
-
-Modul ini HANYA mengolah dan menyajikan hasil Experiment Runner (list[dict] dengan kunci
-ROW_KEYS). Modul ini TIDAK menjalankan embedding, extraction, serangan, ataupun
-perhitungan PSNR/SSIM/NCC/BER, dan TIDAK mengimpor experiment_runner, evaluation, maupun
-attack_simulation (sehingga dapat berjalan tanpa PyWavelets/scikit-image).
-
-KELUARAN (default: config.OUTPUT_METRICS_DIR dan config.OUTPUT_FIGURES_DIR)
-    metrics/experiment_results.csv   data mentah, SEMUA baris (termasuk yang gagal)
-    metrics/summary_no_attack.csv    satu baris per (host, watermark, delta, channel)
-    metrics/summary_with_attack.csv  per (..., channel, serangan, parameter): mean/std/min/max/n
-    metrics/summary_by_attack.csv    per (..., channel, serangan): ringkasan lintas parameter
-    metrics/experiment_summary.txt   ringkasan deskriptif
-    figures/psnr_comparison.png, ssim_comparison.png,
-    figures/ncc_attack_comparison.png, ber_attack_comparison.png
-
-ATURAN DATA
-    * Baris gagal (status != "success") tetap ada di CSV mentah dan dihitung di ringkasan
-      jumlah, tetapi TIDAK ikut agregasi maupun grafik.
-    * Metrik kosong (None/NaN) tidak pernah diganti 0. NCC = NaN pada baris sukses berarti
-      korelasi tidak terdefinisi: dikeluarkan dari rata-rata dan dihitung di kolom *_n_nan.
-    * PSNR = inf tidak dirata-rata dan tidak digambar sebagai angka (diberi anotasi "inf");
-      jumlahnya ada di kolom *_n_inf. Nilai inf di CSV mentah tidak diubah.
-    * Host, watermark, dan qim_delta yang berbeda TIDAK pernah digabung: setiap kombinasi
-      ("set") punya baris tabel sendiri dan satu set grafik sendiri.
-    * Ulangan (serangan acak) dirata-rata di dalam kelompok yang sama
-      (set, channel, serangan, parameter); std memakai ddof=1 (kosong bila n < 2).
-    * Parameter serangan berbeda skala, maka grafik NCC/BER memakai satu panel per serangan
-      dengan sumbu X kategorikal (nilai parameter asli), tidak pernah satu sumbu numerik.
-
-Menjalankan dari berkas hasil (tanpa menjalankan ulang eksperimen):
-    python -m modules.report_generator --input outputs/metrics/run.jsonl
-    python -m modules.report_generator --input outputs/metrics/experiment_results.csv
-"""
+"""Pembuat laporan hasil eksperimen watermarking (CSV, tabel ringkasan, grafik PNG, dan ringkasan teks)."""
 from __future__ import annotations
 
 import argparse
@@ -71,19 +37,16 @@ class ReportDataWarning(UserWarning):
     """Peringatan tentang data hasil eksperimen yang tidak biasa (data TIDAK diubah)."""
 
 
-# ===========================================================================
 # Konstanta
-# ===========================================================================
-
 CONDITION_NO_ATTACK = "No Attack"
 CONDITION_WITH_ATTACK = "With Attack"
 
-CHANNEL_ORDER: Tuple[str, ...] = tuple(config.ALL_CHANNELS)           # R G B Y Cb Cr
+CHANNEL_ORDER: Tuple[str, ...] = tuple(config.ALL_CHANNELS)
 COLOR_SPACE_OF = {**{c: "RGB" for c in config.RGB_CHANNELS},
                   **{c: "YCbCr" for c in config.YCBCR_CHANNELS}}
 
 ATTACK_ORDER = ("Gaussian Noise", "Salt and Pepper", "JPEG Compression", "Median Filtering")
-# JPEG: quality kecil = serangan lebih berat, maka sumbu X diurutkan 90 -> 30.
+# JPEG quality lebih kecil berarti kompresi lebih berat; sumbu X diurutkan menurun
 DESCENDING_PARAMETER_ATTACKS = frozenset({"JPEG Compression"})
 PARAMETER_LABEL = {
     "Gaussian Noise": "variance",
@@ -92,7 +55,7 @@ PARAMETER_LABEL = {
     "Median Filtering": "kernel size",
 }
 
-SET_KEYS = ["host_image", "watermark_image", "qim_delta"]    # kombinasi yang tidak boleh digabung
+SET_KEYS = ["host_image", "watermark_image", "qim_delta"]
 
 REQUIRED_COLUMNS = (
     "host_image", "watermark_image", "color_space", "channel", "condition",
@@ -108,14 +71,13 @@ COLUMN_ORDER = (
     "PSNR_channel", "SSIM_channel", "PSNR_rgb", "SSIM_rgb", "NCC", "BER",
     "PSNR_attack", "SSIM_attack", "status", "error_stage", "error_message", "duration_s",
 )
-LEGACY_ALIASES = {"PSNR": "PSNR_channel", "SSIM": "SSIM_channel"}   # nama kolom lama
+LEGACY_ALIASES = {"PSNR": "PSNR_channel", "SSIM": "SSIM_channel"}
 METRIC_COLUMNS = ("PSNR_channel", "SSIM_channel", "PSNR_rgb", "SSIM_rgb",
                   "NCC", "BER", "PSNR_attack", "SSIM_attack")
 FLOAT_COLUMNS = METRIC_COLUMNS + ("attack_parameter", "qim_delta", "duration_s")
 INT_COLUMNS = ("repeat", "seed")
 STATUS_SUCCESS = "success"
 
-# Ambang DESKRIPTIF untuk kalimat "selisih kecil" pada ringkasan teks (bukan uji statistik).
 PSNR_SMALL_DIFF_DB = 0.5
 SSIM_SMALL_DIFF = 0.001
 NCC_SMALL_DIFF = 0.05
@@ -128,16 +90,14 @@ SUMMARY_WITH_ATTACK_NAME = "summary_with_attack.csv"
 SUMMARY_BY_ATTACK_NAME = "summary_by_attack.csv"
 SUMMARY_TEXT_NAME = "experiment_summary.txt"
 
-CHANNEL_STYLE = {   # warna + marker + garis: tetap terbaca dalam cetak hitam-putih
+CHANNEL_STYLE = {
     "R": ("#d62728", "o", "-"), "G": ("#2ca02c", "s", "-"), "B": ("#1f77b4", "^", "-"),
     "Y": ("#4d4d4d", "D", "--"), "Cb": ("#17a2b8", "v", "--"), "Cr": ("#c2185b", "P", "--"),
 }
 _DEFAULT_STYLE = ("#8c564b", "x", ":")
 
 
-# ===========================================================================
-# Pembantu umum
-# ===========================================================================
+# Utilitas Umum
 
 def _warn(message: str) -> None:
     warnings.warn(message, ReportDataWarning, stacklevel=3)
@@ -254,9 +214,7 @@ def _sort_table(table: pd.DataFrame, with_attack: bool) -> pd.DataFrame:
     return t.drop(columns=[c for c in ("_c", "_a", "_p", "_n") if c in t]).reset_index(drop=True)
 
 
-# ===========================================================================
-# 1. prepare_results_dataframe
-# ===========================================================================
+# Persiapan DataFrame
 
 def _read_results_file(path: Path) -> pd.DataFrame:
     if not path.is_file():
@@ -352,7 +310,7 @@ def prepare_results_dataframe(results: Any) -> pd.DataFrame:
         _coerce_int(df, column)
     df = df.reset_index(drop=True)
 
-    # ---- validasi kategori (kesalahan fatal) ----
+    # Validasi kategori (kesalahan fatal)
     if df["status"].isna().any():
         raise ValueError(f"Kolom status kosong pada {int(df['status'].isna().sum())} baris.")
     bad_condition = sorted(set(df["condition"].dropna()) - {CONDITION_NO_ATTACK, CONDITION_WITH_ATTACK})
@@ -369,7 +327,7 @@ def prepare_results_dataframe(results: Any) -> pd.DataFrame:
         raise ValueError(f"{int(incomplete.sum())} baris With Attack tidak memiliki attack_type "
                          "atau attack_parameter.")
 
-    # ---- pemeriksaan non-fatal (data tidak diubah) ----
+    # Pemeriksaan non-fatal
     wrong_space = df["color_space"] != df["channel"].map(COLOR_SPACE_OF)
     if wrong_space.any():
         _warn(f"{int(wrong_space.sum())} baris memiliki color_space yang tidak cocok dengan channel.")
@@ -399,25 +357,15 @@ def prepare_results_dataframe(results: Any) -> pd.DataFrame:
     return df[ordered + [c for c in df.columns if c not in ordered]]
 
 
-# ===========================================================================
-# 2. save_results_csv
-# ===========================================================================
-
+# Ekspor CSV
 def save_results_csv(df: pd.DataFrame, path: Union[str, Path]) -> Path:
-    """
-    Menyimpan SEMUA baris ke CSV (UTF-8). Nilai kosong ditulis kosong (bukan 0); float ditulis
-    dengan presisi penuh; inf ditulis 'inf' dan dibaca kembali pandas sebagai inf.
-    Catatan: NaN dan None sama-sama menjadi sel kosong; kolom status membedakan baris gagal.
-    """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(path, index=False, na_rep="", encoding="utf-8")
     return path
 
 
-# ===========================================================================
-# 3. Tabel ringkasan
-# ===========================================================================
+# Tabel Ringkasan
 
 _NO_ATTACK_METRICS = ("PSNR_channel", "SSIM_channel", "PSNR_rgb", "SSIM_rgb", "NCC", "BER")
 
@@ -529,9 +477,7 @@ def generate_summary_tables(df: pd.DataFrame) -> Dict[str, pd.DataFrame]:
     }
 
 
-# ===========================================================================
-# 4. Grafik
-# ===========================================================================
+# Grafik
 
 def _style(channel: str) -> Tuple[str, str, str]:
     return CHANNEL_STYLE.get(channel, _DEFAULT_STYLE)
@@ -738,9 +684,7 @@ def plot_ber_attack_comparison(summary_with_attack: pd.DataFrame, output_dir: Un
                         "BER (rasio bit salah)")
 
 
-# ===========================================================================
-# 5. Ringkasan teks
-# ===========================================================================
+# Ringkasan Teks
 
 def _best(series: pd.Series, mode: str) -> Tuple[List[str], float]:
     """Channel dengan nilai tertinggi/terendah (semua yang seri disertakan)."""
@@ -998,9 +942,7 @@ def generate_experiment_summary(df: pd.DataFrame,
     return "\n".join(L)
 
 
-# ===========================================================================
-# 6. generate_all_reports
-# ===========================================================================
+# Orkestrasi Laporan
 
 def _resolve_dirs(output_dir: Optional[Union[str, Path]]) -> Tuple[Path, Path]:
     if output_dir is None:
@@ -1076,9 +1018,7 @@ def generate_all_reports(results: Any, output_dir: Optional[Union[str, Path]] = 
     }
 
 
-# ===========================================================================
 # CLI
-# ===========================================================================
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     """Membuat laporan dari berkas hasil (.csv/.jsonl). TIDAK menjalankan eksperimen."""

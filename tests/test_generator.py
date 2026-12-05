@@ -1,17 +1,4 @@
-"""
-test_report_generator.py - Tes untuk modules/report_generator.py (Package 04, Tahap 4).
-
-Menjalankan (dari folder root proyek):
-    python -m pytest tests/test_report_generator.py
-
-PENTING: seluruh data di berkas ini adalah DATA DUMMY buatan tes untuk menguji fungsi
-Report Generator. BUKAN hasil penelitian.
-
-Kelompok tes:
-    1. Membaca hasil (prepare)     4. Grafik
-    2. Penyimpanan CSV             5. Seluruh laporan, konsistensi, ringkasan teks
-    3. Tabel ringkasan             6. Independensi modul; integrasi dengan runner (opsional)
-"""
+"""Pengujian untuk modules/report_generator.py menggunakan data dummy sintetis."""
 import ast
 import copy
 import math
@@ -86,9 +73,7 @@ def df(rows):
     return rg.prepare_results_dataframe(rows)
 
 
-# ===========================================================================
-# 1. prepare_results_dataframe
-# ===========================================================================
+# Persiapan DataFrame
 
 class TestPrepare:
     def test_jumlah_dan_kolom(self, rows, df):
@@ -200,9 +185,7 @@ class TestPrepare:
             rg.prepare_results_dataframe("tidak_ada.csv")
 
 
-# ===========================================================================
-# 2. save_results_csv
-# ===========================================================================
+# Ekspor CSV
 
 class TestCsv:
     def test_semua_baris_tersimpan(self, df, tmp_path):
@@ -247,9 +230,7 @@ class TestCsv:
             assert c in back.columns
 
 
-# ===========================================================================
-# 3. Tabel ringkasan
-# ===========================================================================
+# Tabel Ringkasan
 
 class TestTables:
     def test_no_attack_enam_channel_dan_nilai(self, rows, df):
@@ -371,9 +352,7 @@ class TestTables:
         assert t["with_attack"].empty and t["by_attack"].empty and len(t["no_attack"]) == 6
 
 
-# ===========================================================================
-# 4. Grafik
-# ===========================================================================
+# Grafik
 
 def _is_png(path):
     return Path(path).read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
@@ -480,9 +459,7 @@ class TestPlots:
             assert rg.plot_ncc_attack_comparison(empty, tmp_path) == []
 
 
-# ===========================================================================
-# 5. Seluruh laporan
-# ===========================================================================
+# Seluruh Laporan
 
 class TestAllReports:
     def test_semua_keluaran_dan_struktur(self, rows, tmp_path):
@@ -557,9 +534,7 @@ class TestAllReports:
         pd.testing.assert_frame_equal(df, before)
 
 
-# ===========================================================================
-# 6. Independensi modul dan integrasi opsional
-# ===========================================================================
+# Independensi dan Integrasi
 
 class TestIntegration:
     def test_tidak_mengimpor_modul_komputasi(self):

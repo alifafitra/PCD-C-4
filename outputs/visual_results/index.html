@@ -5,195 +5,188 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Visual Results - Watermarking Hybrid DWT-DCT</title>
     <style>
-
         :root {
-            color-scheme: light;
-            --bg: #f5f7fa;
-            --surface: #ffffff;
-            --surface-muted: #f8fafc;
-            --text: #172033;
-            --muted: #687386;
-            --accent: #315f9f;
-            --accent-soft: #eaf1fb;
-            --border: #e2e7ef;
-            --success: #247653;
-            --warning: #9a6818;
-            --shadow: 0 8px 24px rgba(25, 42, 70, 0.045);
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-card: #334155;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-blue: #38bdf8;
+            --accent-emerald: #34d399;
+            --accent-amber: #fbbf24;
+            --accent-rose: #f43f5e;
+            --border: #475569;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
-            font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            padding: 32px 24px 48px;
-            line-height: 1.55;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            padding: 24px;
+            line-height: 1.5;
         }
-        button, select { font: inherit; }
-        .container { max-width: 1440px; margin: 0 auto; }
+        .container { max-width: 1400px; margin: 0 auto; }
         header {
-            background: var(--surface);
-            padding: 30px 32px;
-            border: 1px solid var(--border);
-            border-radius: 16px;
+            background: var(--bg-secondary);
+            padding: 24px;
+            border-radius: 12px;
             margin-bottom: 24px;
-            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
         }
-        header::before {
-            content: "DIGITAL IMAGE PROCESSING / EXPERIMENT";
-            display: block;
-            color: var(--accent);
-            font-size: .7rem;
-            font-weight: 750;
-            letter-spacing: .12em;
-            margin-bottom: 10px;
-        }
-        header h1 { font-size: clamp(1.45rem, 2.5vw, 2rem); line-height: 1.25; margin-bottom: 8px; color: var(--text); letter-spacing: -.035em; }
-        header p { color: var(--muted); font-size: .94rem; max-width: 900px; }
+        header h1 { font-size: 1.8rem; margin-bottom: 8px; color: var(--accent-blue); }
+        header p { color: var(--text-secondary); font-size: 0.95rem; }
         .nav-tabs {
-            display: flex; gap: 6px; margin-bottom: 18px;
-            border-bottom: 1px solid var(--border); padding: 0 4px 10px;
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 8px;
             flex-wrap: wrap;
         }
         .tab-btn {
-            background: transparent; color: var(--muted); border: 1px solid transparent;
-            padding: 10px 15px; border-radius: 9px; font-size: .88rem;
-            cursor: pointer; font-weight: 650; transition: background .18s, color .18s, border-color .18s;
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
         }
-        .tab-btn:hover { background: var(--surface); color: var(--text); }
-        .tab-btn.active { background: var(--accent-soft); color: var(--accent); border-color: #d7e3f5; }
+        .tab-btn:hover { background: var(--bg-card); color: var(--text-primary); }
+        .tab-btn.active {
+            background: var(--accent-blue);
+            color: #0f172a;
+            border-color: var(--accent-blue);
+        }
         .filter-panel {
-            background: var(--surface); padding: 18px; border-radius: 14px;
-            margin-bottom: 24px; display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-            gap: 14px; border: 1px solid var(--border); box-shadow: var(--shadow);
+            background: var(--bg-secondary);
+            padding: 18px;
+            border-radius: 10px;
+            margin-bottom: 24px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            border: 1px solid var(--border);
         }
         .filter-group label {
-            display: block; font-size: .72rem; font-weight: 750; color: var(--muted);
-            margin-bottom: 7px; letter-spacing: .055em;
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            text-transform: uppercase;
         }
         .filter-group select, .filter-group input {
-            width: 100%; min-height: 42px; background: var(--surface-muted);
-            border: 1px solid var(--border); color: var(--text);
-            padding: 9px 11px; border-radius: 8px; font-size: .86rem; outline: none;
+            width: 100%;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.9rem;
         }
-        .filter-group select:focus, .filter-group input:focus {
-            border-color: #91acd2; box-shadow: 0 0 0 3px rgba(49,95,159,.10);
-        }
-        .filter-reset { align-self: end; min-height: 42px; padding: 9px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--accent); font-weight: 650; cursor: pointer; }
-        .empty-state { grid-column: 1 / -1; padding: 24px; border: 1px dashed var(--border); border-radius: 12px; background: var(--surface); color: var(--muted); text-align: center; }
-        .image-missing { display: flex; min-height: 100px; align-items: center; justify-content: center; padding: 12px; color: var(--muted); background: #f0f2f5; font-size: .8rem; text-align: center; overflow-wrap: anywhere; }
         .tab-content { display: none; }
         .tab-content.active { display: block; }
         .grid {
-            display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-            gap: 18px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
         }
         .card {
-            background: var(--surface); border: 1px solid var(--border);
-            border-radius: 13px; overflow: hidden; box-shadow: var(--shadow);
-            transition: border-color .18s, box-shadow .18s;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
         }
-        .card:hover { border-color: #cbd6e5; box-shadow: 0 10px 26px rgba(25,42,70,.08); }
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
         .card img {
-            width: 100%; height: 220px; object-fit: contain; background: #f0f2f5;
-            display: block; cursor: zoom-in; border-bottom: 1px solid var(--border); padding: 10px;
+            width: 100%;
+            height: 240px;
+            object-fit: contain;
+            background: #000;
+            display: block;
+            cursor: pointer;
+            border-bottom: 1px solid var(--border);
         }
-        .card-body { padding: 16px; }
-        .card-title { font-size: .94rem; font-weight: 720; margin-bottom: 5px; color: var(--text); }
-        .card-meta { font-size: .8rem; color: var(--muted); margin-bottom: 12px; overflow-wrap: anywhere; }
+        .card-body { padding: 14px; }
+        .card-title { font-size: 1rem; font-weight: 700; margin-bottom: 6px; color: var(--accent-blue); }
+        .card-meta { font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 10px; }
         .badge-list { display: flex; flex-wrap: wrap; gap: 6px; }
         .badge {
-            font-size: .72rem; padding: 4px 8px; border-radius: 6px;
-            font-weight: 650; background: #f3f5f8; color: #566174;
+            font-size: 0.75rem;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+            background: var(--bg-card);
             border: 1px solid var(--border);
         }
-        .badge.success { background: #edf7f1; color: var(--success); border-color: #d6eadf; }
-        .badge.info { background: var(--accent-soft); color: var(--accent); border-color: #dbe6f5; }
-        .badge.warning { background: #fbf5e9; color: var(--warning); border-color: #efe2c5; }
+        .badge.success { background: rgba(52, 211, 153, 0.15); color: var(--accent-emerald); border-color: var(--accent-emerald); }
+        .badge.info { background: rgba(56, 189, 248, 0.15); color: var(--accent-blue); border-color: var(--accent-blue); }
+        .badge.warning { background: rgba(251, 191, 36, 0.15); color: var(--accent-amber); border-color: var(--accent-amber); }
         .comparison-container {
-            background: var(--surface); border: 1px solid var(--border);
-            border-radius: 15px; padding: 24px; margin-bottom: 24px; box-shadow: var(--shadow);
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
         }
-        .section-heading { margin-bottom: 18px; }
-        .section-heading h2 { font-size: 1.08rem; letter-spacing: -.015em; margin-bottom: 4px; }
-        .section-heading p { color: var(--muted); font-size: .84rem; }
-        #compTitle { font-size: .94rem; color: var(--text) !important; font-weight: 700; overflow-wrap: anywhere; }
+        .figure-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+        .figure-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+        .figure-card h4 { margin-bottom: 8px; }
+        .figure-card img { display: block; width: 100%; height: 240px; object-fit: contain; background: #fff; cursor: zoom-in; }
+        .table-wrap { overflow-x: auto; }
+        .results-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; white-space: nowrap; }
+        .results-table th, .results-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
         .pipeline-flow {
-            display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
-            gap: 12px; margin-bottom: 22px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
         }
         .pipeline-step {
-            min-width: 0; background: var(--surface-muted); border-radius: 10px;
-            padding: 10px; text-align: left; border: 1px solid var(--border);
+            background: var(--bg-card);
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+            border: 1px solid var(--border);
         }
-        .pipeline-step h4 {
-            font-size: .75rem; color: var(--muted); margin-bottom: 9px;
-            font-weight: 700; min-height: 36px; display: flex; align-items: center;
-        }
+        .pipeline-step h4 { font-size: 0.85rem; color: var(--accent-blue); margin-bottom: 8px; text-transform: uppercase; }
         .pipeline-step img {
-            width: 100%; height: 150px; object-fit: contain; background: #eef1f5;
-            border: 1px solid #e6eaf0; border-radius: 7px; cursor: zoom-in; display: block;
+            width: 100%;
+            height: 180px;
+            object-fit: contain;
+            background: #000;
+            border-radius: 6px;
+            cursor: pointer;
         }
-        #compMetrics {
-            display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 10px; margin-top: 20px !important;
-        }
-        .metric-card {
-            background: var(--surface-muted); border: 1px solid var(--border);
-            border-radius: 10px; padding: 13px 15px; min-width: 0;
-        }
-        .metric-label { color: var(--muted); font-size: .72rem; font-weight: 700; margin-bottom: 5px; }
-        .metric-value { color: var(--text); font-size: 1.15rem; font-weight: 750; letter-spacing: -.025em; overflow-wrap: anywhere; }
-        .metric-note { color: var(--muted); font-size: .69rem; margin-top: 3px; }
-        .comparison-meta { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 18px; }
-        .figure-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-        .figure-card { min-width: 0; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-muted); }
-        .figure-card h3 { margin-bottom: 10px; font-size: .88rem; }
-        .figure-card img { display: block; width: 100%; height: 260px; object-fit: contain; background: #fff; border: 1px solid var(--border); border-radius: 8px; cursor: zoom-in; }
-        .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
-        .results-table { width: 100%; border-collapse: collapse; background: var(--surface); font-size: .78rem; white-space: nowrap; }
-        .results-table th, .results-table td { padding: 9px 11px; border-bottom: 1px solid var(--border); text-align: left; }
-        .results-table th { position: sticky; top: 0; background: var(--surface-muted); color: var(--muted); font-weight: 700; }
-        .results-table tbody tr:last-child td { border-bottom: 0; }
-        .results-count { color: var(--muted); font-size: .8rem; margin: 0 0 10px; }
         .modal {
-            display: none; position: fixed; z-index: 1000; inset: 0;
-            background: rgba(15, 23, 42, .82); align-items: center; justify-content: center;
-            padding: 30px;
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0; top: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            align-items: center; justify-content: center;
         }
         .modal.active { display: flex; }
         .modal img {
-            max-width: min(94vw, 1200px); max-height: 88vh; object-fit: contain;
-            border-radius: 10px; background: white; padding: 8px;
-            box-shadow: 0 18px 60px rgba(0,0,0,.3);
+            max-width: 90%;
+            max-height: 85%;
+            border-radius: 8px;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+            border: 2px solid var(--accent-blue);
         }
         .modal-close {
-            position: absolute; top: 14px; right: 24px; font-size: 2rem;
-            line-height: 1; color: #fff; cursor: pointer; background: transparent; border: 0;
-        }
-        @media (max-width: 1050px) {
-            .pipeline-flow { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-            #compMetrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        }
-        @media (max-width: 640px) {
-            body { padding: 16px 12px 32px; }
-            header { padding: 22px 19px; border-radius: 12px; }
-            .nav-tabs { gap: 4px; }
-            .tab-btn { padding: 9px 10px; font-size: .8rem; }
-            .filter-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 14px; gap: 11px; }
-            .pipeline-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            .pipeline-step img { height: 130px; }
-            .pipeline-step h4 { min-height: auto; }
-            .comparison-container { padding: 15px; }
-            #compMetrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            .grid { grid-template-columns: 1fr; }
-            .figure-grid { grid-template-columns: 1fr; }
-            .card img { height: 230px; }
-            .modal { padding: 16px; }
-        }
-        @media (max-width: 380px) {
-            .filter-panel { grid-template-columns: 1fr; }
-            .pipeline-flow { grid-template-columns: 1fr; }
+            position: absolute;
+            top: 20px; right: 30px;
+            font-size: 2rem;
+            color: #fff;
+            cursor: pointer;
         }
     </style>
 </head>
@@ -205,11 +198,11 @@
         </header>
 
         <div class="nav-tabs">
-            <button class="tab-btn active" onclick="switchTab('comparison', this)">Visual Comparison</button>
-            <button class="tab-btn" onclick="switchTab('original', this)">Original Images</button>
-            <button class="tab-btn" onclick="switchTab('embedding', this)">Embedding Results</button>
-            <button class="tab-btn" onclick="switchTab('attacked', this)">Attacked Images</button>
-            <button class="tab-btn" onclick="switchTab('extraction', this)">Extraction Results</button>
+            <button class="tab-btn active" onclick="switchTab('comparison')">Visual Comparison</button>
+            <button class="tab-btn" onclick="switchTab('original')">Original Images</button>
+            <button class="tab-btn" onclick="switchTab('embedding')">Embedding Results</button>
+            <button class="tab-btn" onclick="switchTab('attacked')">Attacked Images</button>
+            <button class="tab-btn" onclick="switchTab('extraction')">Extraction Results</button>
         </div>
 
         <div class="filter-panel" id="filterSection">
@@ -256,13 +249,12 @@
                     <option value="">-- Pilih Experiment ID --</option>
                 </select>
             </div>
-            <button class="filter-reset" type="button" onclick="resetFilters()">Reset filter</button>
+            <button type="button" onclick="resetFilters()">Reset filter</button>
         </div>
 
         <!-- TAB 1: VISUAL COMPARISON -->
         <div id="tab-comparison" class="tab-content active">
             <div class="comparison-container" id="comparisonView">
-                <div class="section-heading"><h2>Visual comparison</h2><p>Perbandingan hasil pada setiap tahap pemrosesan watermark.</p></div>
                 <h3 id="compTitle" style="margin-bottom: 16px; color: var(--accent-blue);">Pipeline Visual: Sebelum dan Sesudah Serangan</h3>
                 <div class="pipeline-flow">
                     <div class="pipeline-step">
@@ -288,43 +280,40 @@
                 </div>
                 <div id="compMetrics" class="badge-list" style="margin-top: 14px;"></div>
             </div>
-            <section class="comparison-container" aria-labelledby="figureHeading">
-                <div class="section-heading"><h2 id="figureHeading">Grafik ringkasan eksperimen</h2><p>Grafik berikut merupakan ringkasan seluruh data pada run saat ini dan tidak berubah mengikuti filter skenario.</p></div>
+            <div class="comparison-container">
+                <h3>Grafik ringkasan run</h3>
+                <p>Grafik merangkum seluruh run dan tidak mengikuti filter skenario.</p>
                 <div class="figure-grid">
-                    <article class="figure-card"><h3>PSNR — No Attack</h3><img src="../figures/psnr_comparison.png" alt="Grafik perbandingan PSNR kondisi No Attack" onclick="openModal(this.src)" onerror="showImageError(this)"></article>
-                    <article class="figure-card"><h3>SSIM — No Attack</h3><img src="../figures/ssim_comparison.png" alt="Grafik perbandingan SSIM kondisi No Attack" onclick="openModal(this.src)" onerror="showImageError(this)"></article>
-                    <article class="figure-card"><h3>NCC — With Attack</h3><img src="../figures/ncc_attack_comparison.png" alt="Grafik NCC berdasarkan serangan" onclick="openModal(this.src)" onerror="showImageError(this)"></article>
-                    <article class="figure-card"><h3>BER — With Attack</h3><img src="../figures/ber_attack_comparison.png" alt="Grafik BER berdasarkan serangan" onclick="openModal(this.src)" onerror="showImageError(this)"></article>
+                    <div class="figure-card"><h4>PSNR — No Attack</h4><img src="../figures/psnr_comparison.png" alt="Grafik PSNR No Attack" onclick="openModal(this.src)"></div>
+                    <div class="figure-card"><h4>SSIM — No Attack</h4><img src="../figures/ssim_comparison.png" alt="Grafik SSIM No Attack" onclick="openModal(this.src)"></div>
+                    <div class="figure-card"><h4>NCC — With Attack</h4><img src="../figures/ncc_attack_comparison.png" alt="Grafik NCC With Attack" onclick="openModal(this.src)"></div>
+                    <div class="figure-card"><h4>BER — With Attack</h4><img src="../figures/ber_attack_comparison.png" alt="Grafik BER With Attack" onclick="openModal(this.src)"></div>
                 </div>
-            </section>
-            <section class="comparison-container" aria-labelledby="tableHeading">
-                <div class="section-heading"><h2 id="tableHeading">Metrik per skenario</h2><p>Tabel ini mengikuti filter aktif pada tab hasil.</p></div>
-                <p class="results-count" id="resultsCount" aria-live="polite"></p>
-                <div class="table-wrap"><table class="results-table"><thead><tr><th>Experiment ID</th><th>Ruang warna</th><th>Kanal</th><th>Serangan</th><th>Parameter</th><th>PSNR (dB)</th><th>SSIM</th><th>NCC</th><th>BER</th></tr></thead><tbody id="resultsTableBody"></tbody></table></div>
-            </section>
+            </div>
+            <div class="comparison-container">
+                <h3>Metrik per skenario</h3>
+                <p id="resultsCount" aria-live="polite"></p>
+                <div class="table-wrap"><table class="results-table"><thead><tr><th>Experiment ID</th><th>Ruang warna</th><th>Kanal</th><th>Serangan</th><th>Parameter</th><th>PSNR</th><th>SSIM</th><th>NCC</th><th>BER</th></tr></thead><tbody id="resultsTableBody"></tbody></table></div>
+            </div>
         </div>
 
         <!-- TAB 2: ORIGINAL IMAGES -->
         <div id="tab-original" class="tab-content">
-            <div class="section-heading"><h2>Original images</h2><p>Citra host dan watermark sebelum proses embedding.</p></div>
             <div class="grid" id="originalGrid"></div>
         </div>
 
         <!-- TAB 3: EMBEDDING RESULTS -->
         <div id="tab-embedding" class="tab-content">
-            <div class="section-heading"><h2>Embedding results</h2><p>Hasil penyisipan watermark pada setiap color space dan channel.</p></div>
             <div class="grid" id="embeddingGrid"></div>
         </div>
 
         <!-- TAB 4: ATTACKED IMAGES -->
         <div id="tab-attacked" class="tab-content">
-            <div class="section-heading"><h2>Attacked images</h2><p>Visualisasi citra setelah penerapan jenis dan parameter serangan.</p></div>
             <div class="grid" id="attackedGrid"></div>
         </div>
 
         <!-- TAB 5: EXTRACTION RESULTS -->
         <div id="tab-extraction" class="tab-content">
-            <div class="section-heading"><h2>Extraction results</h2><p>Hasil ekstraksi watermark dan metrik evaluasi.</p></div>
             <div class="grid" id="extractionGrid"></div>
         </div>
     </div>
@@ -335,7 +324,8 @@
     </div>
 
     <script>
-        const DATA = {"title":"Visual Results - Watermarking Hybrid DWT-DCT (RGB vs YCbCr)","originals":{"host_image":"original/host_4.2.03.png","watermark_original":"original/watermark_logo_scaled.png","watermark_raw":"original/watermark_logo.png","watermark_logo_raw":"original/logo_logo_raw.png","watermark_logo_padded":"original/logo_logo_padded.png"},"embeddings":{"RGB_R":{"color_space":"RGB","channel":"R","watermarked_rgb":"embedding/watermarked_RGB_R.png","watermarked_channel":"embedding/channel_RGB_R.png"},"RGB_G":{"color_space":"RGB","channel":"G","watermarked_rgb":"embedding/watermarked_RGB_G.png","watermarked_channel":"embedding/channel_RGB_G.png"},"RGB_B":{"color_space":"RGB","channel":"B","watermarked_rgb":"embedding/watermarked_RGB_B.png","watermarked_channel":"embedding/channel_RGB_B.png"},"YCbCr_Y":{"color_space":"YCbCr","channel":"Y","watermarked_rgb":"embedding/watermarked_YCbCr_Y.png","watermarked_channel":"embedding/channel_YCbCr_Y.png"},"YCbCr_Cb":{"color_space":"YCbCr","channel":"Cb","watermarked_rgb":"embedding/watermarked_YCbCr_Cb.png","watermarked_channel":"embedding/channel_YCbCr_Cb.png"},"YCbCr_Cr":{"color_space":"YCbCr","channel":"Cr","watermarked_rgb":"embedding/watermarked_YCbCr_Cr.png","watermarked_channel":"embedding/channel_YCbCr_Cr.png"}},"total_experiments":54,"experiments":[{"experiment_id":"4.2.03_logo_RGB_R_no_attack","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"RGB","channel":"R","condition":"No Attack","attack_type":"No Attack","attack_parameter":null,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":47.555358221453815,"SSIM_channel":0.9972132945941345,"PSNR_rgb":52.03199514021634,"SSIM_rgb":0.9990093577396068,"NCC":1.0,"BER":0.0,"PSNR_attack":null,"SSIM_attack":null},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_RGB_R.png","attacked_image":"embedding/watermarked_RGB_R.png","extracted_watermark":"extracted/4.2.03_logo_RGB_R_no_attack.png"}},{"experiment_id":"4.2.03_logo_RGB_R_gaussian_0.001","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"RGB","channel":"R","condition":"With Attack","attack_type":"Gaussian Noise","attack_parameter":0.001,"repeat":0,"seed":2527853134,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.8509637888766568,"BER":0.0693359375,"PSNR_attack":29.97072604818477,"SSIM_attack":0.8784540479977386},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_RGB_R.png","attacked_image":"attacked/4.2.03_logo_RGB_R_gaussian_0.001.png","extracted_watermark":"extracted/4.2.03_logo_RGB_R_gaussian_0.001.png"}},{"experiment_id":"4.2.03_logo_RGB_R_gaussian_0.005","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"RGB","channel":"R","condition":"With Attack","attack_type":"Gaussian Noise","attack_parameter":0.005,"repeat":0,"seed":584824021,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.22484646549248544,"BER":0.3837890625,"PSNR_attack":23.11327833850198,"SSIM_attack":0.6630842364569325},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_RGB_R.png","attacked_image":"attacked/4.2.03_logo_RGB_R_gaussian_0.005.png","extracted_watermark":"extracted/4.2.03_logo_RGB_R_gaussian_0.005.png"}},{"experiment_id":"4.2.03_logo_RGB_R_saltpepper_0.01","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"RGB","channel":"R","condition":"With Attack","attack_type":"Salt and Pepper","attack_parameter":0.01,"repeat":0,"seed":1582810541,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.49936136870652814,"BER":0.2421875,"PSNR_attack":25.307886579680844,"SSIM_attack":0.8627318807527177},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_RGB_R.png","attacked_image":"attacked/4.2.03_logo_RGB_R_saltpepper_0.01.png","extracted_watermark":"extracted/4.2.03_logo_RGB_R_saltpepper_0.01.png"}},{"experiment_id":"4.2.03_logo_RGB_R_saltpepper_0.03","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"RGB","channel":"R","condition":"With Attack","attack_type":"Salt and Pepper","attack_parameter":0.03,"repeat":0,"seed":1463042589,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.06077068772500606,"BER":0.474609375,"PSNR_attack":20.50954325230994,"SSIM_attack":0.6627267298490775},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_RGB_R.png","attacked_image":"attacked/4.2.03_logo_RGB_R_saltpepper_0.03.png","extracted_watermark":"extracted/4.2.03_logo_RGB_R_saltpepper_0.03.png"}},{"experiment_id":"4.2.03_logo_RGB_R_jpeg_50","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"RGB","channel":"R","condition":"With Attack","attack_type":"JPEG Compression","attack_parameter":50,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.9768477883894027,"BER":0.0107421875,"PSNR_attack":27.737681975662063,"SSIM_attack":0.8661209254668283},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_RGB_R.png","attacked_image":"attacked/4.2.03_logo_RGB_R_jpeg_50.png","extracted_watermark":"extracted/4.2.03_logo_RGB_R_jpeg_50.png"}},{"experiment_id":"4.2.03_logo_RGB_R_jpeg_20","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"RGB","channel":"R","condition":"With Attack","attack_type":"JPEG Compression","attack_parameter":20,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.6905467645453643,"BER":0.146484375,"PSNR_attack":25.153711563107386,"SSIM_attack":0.7752729393216954},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_RGB_R.png","attacked_image":"attacked/4.2.03_logo_RGB_R_jpeg_20.png","extracted_watermark":"extracted/4.2.03_logo_RGB_R_jpeg_20.png"}},{"experiment_id":"4.2.03_logo_RGB_R_median_3","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"RGB","channel":"R","condition":"With Attack","attack_type":"Median Filtering","attack_parameter":3,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.5415806918413787,"BER":0.2255859375,"PSNR_attack":23.814254951720596,"SSIM_attack":0.7081249660926443},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_RGB_R.png","attacked_image":"attacked/4.2.03_logo_RGB_R_median_3.png","extracted_watermark":"extracted/4.2.03_logo_RGB_R_median_3.png"}},{"experiment_id":"4.2.03_logo_RGB_R_median_5","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"RGB","channel":"R","condition":"With Attack","attack_type":"Median Filtering","attack_parameter":5,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.17900281527059514,"BER":0.443359375,"PSNR_attack":21.860472537104137,"SSIM_attack":0.5209410304440821},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_RGB_R.png","attacked_image":"attacked/4.2.03_logo_RGB_R_median_5.png","extracted_watermark":"extracted/4.2.03_logo_RGB_R_median_5.png"}},{"experiment_id":"4.2.03_logo_RGB_G_no_attack","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"RGB","channel":"G","condition":"No Attack","attack_type":"No Attack","attack_parameter":null,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":47.613992403904454,"SSIM_channel":0.9979206800337936,"PSNR_rgb":52.13472016341363,"SSIM_rgb":0.9992680970751396,"NCC":1.0,"BER":0.0,"PSNR_attack":null,"SSIM_attack":null},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_RGB_G.png","attacked_image":"embedding/watermarked_RGB_G.png","extracted_watermark":"extracted/4.2.03_logo_RGB_G_no_attack.png"}},{"experiment_id":"4.2.03_logo_RGB_G_gaussian_0.001","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"RGB","channel":"G","condition":"With Attack","attack_type":"Gaussian Noise","attack_parameter":0.001,"repeat":0,"seed":2527853134,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.8316387953009484,"BER":0.078125,"PSNR_attack":29.929911104412493,"SSIM_attack":0.9003035164598594},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_RGB_G.png","attacked_image":"attacked/4.2.03_logo_RGB_G_gaussian_0.001.png","extracted_watermark":"extracted/4.2.03_logo_RGB_G_gaussian_0.001.png"}},{"experiment_id":"4.2.03_logo_RGB_G_gaussian_0.005","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"RGB","channel":"G","condition":"With Attack","attack_type":"Gaussian Noise","attack_parameter":0.005,"repeat":0,"seed":584824021,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.20940138205346465,"BER":0.3896484375,"PSNR_attack":22.987423456373772,"SSIM_attack":0.7104485909846151},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_RGB_G.png","attacked_image":"attacked/4.2.03_logo_RGB_G_gaussian_0.005.png","extracted_watermark":"extracted/4.2.03_logo_RGB_G_gaussian_0.005.png"}},{"experiment_id":"4.2.03_logo_RGB_G_saltpepper_0.01","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"RGB","channel":"G","condition":"With Attack","attack_type":"Salt and Pepper","attack_parameter":0.01,"repeat":0,"seed":1582810541,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.49852067846081544,"BER":0.2421875,"PSNR_attack":25.404809829609164,"SSIM_attack":0.8751103018315234},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_RGB_G.png","attacked_image":"attacked/4.2.03_logo_RGB_G_saltpepper_0.01.png","extracted_watermark":"extracted/4.2.03_logo_RGB_G_saltpepper_0.01.png"}},{"experiment_id":"4.2.03_logo_RGB_G_saltpepper_0.03","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"RGB","channel":"G","condition":"With Attack","attack_type":"Salt and Pepper","attack_parameter":0.03,"repeat":0,"seed":1463042589,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.02563358213247513,"BER":0.4912109375,"PSNR_attack":20.658293510018186,"SSIM_attack":0.695828840252228},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_RGB_G.png","attacked_image":"attacked/4.2.03_logo_RGB_G_saltpepper_0.03.png","extracted_watermark":"extracted/4.2.03_logo_RGB_G_saltpepper_0.03.png"}},{"experiment_id":"4.2.03_logo_RGB_G_jpeg_50","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"RGB","channel":"G","condition":"With Attack","attack_type":"JPEG Compression","attack_parameter":50,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.9746094718571783,"BER":0.01171875,"PSNR_attack":27.447849298970844,"SSIM_attack":0.8910051429059909},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_RGB_G.png","attacked_image":"attacked/4.2.03_logo_RGB_G_jpeg_50.png","extracted_watermark":"extracted/4.2.03_logo_RGB_G_jpeg_50.png"}},{"experiment_id":"4.2.03_logo_RGB_G_jpeg_20","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"RGB","channel":"G","condition":"With Attack","attack_type":"JPEG Compression","attack_parameter":20,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.6942579454728354,"BER":0.1474609375,"PSNR_attack":24.461101391206178,"SSIM_attack":0.8022682240038853},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_RGB_G.png","attacked_image":"attacked/4.2.03_logo_RGB_G_jpeg_20.png","extracted_watermark":"extracted/4.2.03_logo_RGB_G_jpeg_20.png"}},{"experiment_id":"4.2.03_logo_RGB_G_median_3","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"RGB","channel":"G","condition":"With Attack","attack_type":"Median Filtering","attack_parameter":3,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.47164553967778045,"BER":0.2607421875,"PSNR_attack":22.760386855106525,"SSIM_attack":0.721871251761929},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_RGB_G.png","attacked_image":"attacked/4.2.03_logo_RGB_G_median_3.png","extracted_watermark":"extracted/4.2.03_logo_RGB_G_median_3.png"}},{"experiment_id":"4.2.03_logo_RGB_G_median_5","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"RGB","channel":"G","condition":"With Attack","attack_type":"Median Filtering","attack_parameter":5,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.11105117091620786,"BER":0.470703125,"PSNR_attack":20.4488922332194,"SSIM_attack":0.49631794569412224},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_RGB_G.png","attacked_image":"attacked/4.2.03_logo_RGB_G_median_5.png","extracted_watermark":"extracted/4.2.03_logo_RGB_G_median_5.png"}},{"experiment_id":"4.2.03_logo_RGB_B_no_attack","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"RGB","channel":"B","condition":"No Attack","attack_type":"No Attack","attack_parameter":null,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":47.56763822522391,"SSIM_channel":0.9977632062998142,"PSNR_rgb":52.02166157831937,"SSIM_rgb":0.9992001722497893,"NCC":1.0,"BER":0.0,"PSNR_attack":null,"SSIM_attack":null},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_RGB_B.png","attacked_image":"embedding/watermarked_RGB_B.png","extracted_watermark":"extracted/4.2.03_logo_RGB_B_no_attack.png"}},{"experiment_id":"4.2.03_logo_RGB_B_gaussian_0.001","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"RGB","channel":"B","condition":"With Attack","attack_type":"Gaussian Noise","attack_parameter":0.001,"repeat":0,"seed":2527853134,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.8254529329813787,"BER":0.0810546875,"PSNR_attack":29.939157497717122,"SSIM_attack":0.90505510733524},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_RGB_B.png","attacked_image":"attacked/4.2.03_logo_RGB_B_gaussian_0.001.png","extracted_watermark":"extracted/4.2.03_logo_RGB_B_gaussian_0.001.png"}},{"experiment_id":"4.2.03_logo_RGB_B_gaussian_0.005","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"RGB","channel":"B","condition":"With Attack","attack_type":"Gaussian Noise","attack_parameter":0.005,"repeat":0,"seed":584824021,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.22659679504305513,"BER":0.384765625,"PSNR_attack":23.08848927980568,"SSIM_attack":0.7281279443526957},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_RGB_B.png","attacked_image":"attacked/4.2.03_logo_RGB_B_gaussian_0.005.png","extracted_watermark":"extracted/4.2.03_logo_RGB_B_gaussian_0.005.png"}},{"experiment_id":"4.2.03_logo_RGB_B_saltpepper_0.01","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"RGB","channel":"B","condition":"With Attack","attack_type":"Salt and Pepper","attack_parameter":0.01,"repeat":0,"seed":1582810541,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.46647103349359414,"BER":0.2578125,"PSNR_attack":25.05121011906073,"SSIM_attack":0.8845713026775333},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_RGB_B.png","attacked_image":"attacked/4.2.03_logo_RGB_B_saltpepper_0.01.png","extracted_watermark":"extracted/4.2.03_logo_RGB_B_saltpepper_0.01.png"}},{"experiment_id":"4.2.03_logo_RGB_B_saltpepper_0.03","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"RGB","channel":"B","condition":"With Attack","attack_type":"Salt and Pepper","attack_parameter":0.03,"repeat":0,"seed":1463042589,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.046979859955847164,"BER":0.478515625,"PSNR_attack":20.262241054216837,"SSIM_attack":0.7136717416124649},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_RGB_B.png","attacked_image":"attacked/4.2.03_logo_RGB_B_saltpepper_0.03.png","extracted_watermark":"extracted/4.2.03_logo_RGB_B_saltpepper_0.03.png"}},{"experiment_id":"4.2.03_logo_RGB_B_jpeg_50","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"RGB","channel":"B","condition":"With Attack","attack_type":"JPEG Compression","attack_parameter":50,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.9852346666670685,"BER":0.0068359375,"PSNR_attack":27.527778742538302,"SSIM_attack":0.898608509668572},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_RGB_B.png","attacked_image":"attacked/4.2.03_logo_RGB_B_jpeg_50.png","extracted_watermark":"extracted/4.2.03_logo_RGB_B_jpeg_50.png"}},{"experiment_id":"4.2.03_logo_RGB_B_jpeg_20","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"RGB","channel":"B","condition":"With Attack","attack_type":"JPEG Compression","attack_parameter":20,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.6983198983024343,"BER":0.142578125,"PSNR_attack":24.50195312977662,"SSIM_attack":0.8079137323365033},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_RGB_B.png","attacked_image":"attacked/4.2.03_logo_RGB_B_jpeg_20.png","extracted_watermark":"extracted/4.2.03_logo_RGB_B_jpeg_20.png"}},{"experiment_id":"4.2.03_logo_RGB_B_median_3","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"RGB","channel":"B","condition":"With Attack","attack_type":"Median Filtering","attack_parameter":3,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.3895213597880826,"BER":0.2958984375,"PSNR_attack":23.082262615655647,"SSIM_attack":0.7224632877308306},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_RGB_B.png","attacked_image":"attacked/4.2.03_logo_RGB_B_median_3.png","extracted_watermark":"extracted/4.2.03_logo_RGB_B_median_3.png"}},{"experiment_id":"4.2.03_logo_RGB_B_median_5","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"RGB","channel":"B","condition":"With Attack","attack_type":"Median Filtering","attack_parameter":5,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.15693478886727394,"BER":0.4365234375,"PSNR_attack":20.446266329521634,"SSIM_attack":0.483260375231263},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_RGB_B.png","attacked_image":"attacked/4.2.03_logo_RGB_B_median_5.png","extracted_watermark":"extracted/4.2.03_logo_RGB_B_median_5.png"}},{"experiment_id":"4.2.03_logo_YCbCr_Y_no_attack","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"YCbCr","channel":"Y","condition":"No Attack","attack_type":"No Attack","attack_parameter":null,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":47.68312779256841,"SSIM_channel":0.997641717517354,"PSNR_rgb":47.357162634733214,"SSIM_rgb":0.9975869116280407,"NCC":1.0,"BER":0.0,"PSNR_attack":null,"SSIM_attack":null},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_YCbCr_Y.png","attacked_image":"embedding/watermarked_YCbCr_Y.png","extracted_watermark":"extracted/4.2.03_logo_YCbCr_Y_no_attack.png"}},{"experiment_id":"4.2.03_logo_YCbCr_Y_gaussian_0.001","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"YCbCr","channel":"Y","condition":"With Attack","attack_type":"Gaussian Noise","attack_parameter":0.001,"repeat":0,"seed":2527853134,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.8436161612682073,"BER":0.072265625,"PSNR_attack":29.926895886653323,"SSIM_attack":0.8843649471539057},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_YCbCr_Y.png","attacked_image":"attacked/4.2.03_logo_YCbCr_Y_gaussian_0.001.png","extracted_watermark":"extracted/4.2.03_logo_YCbCr_Y_gaussian_0.001.png"}},{"experiment_id":"4.2.03_logo_YCbCr_Y_gaussian_0.005","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"YCbCr","channel":"Y","condition":"With Attack","attack_type":"Gaussian Noise","attack_parameter":0.005,"repeat":0,"seed":584824021,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.20597698216298205,"BER":0.392578125,"PSNR_attack":22.984533085637434,"SSIM_attack":0.6736323346741686},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_YCbCr_Y.png","attacked_image":"attacked/4.2.03_logo_YCbCr_Y_gaussian_0.005.png","extracted_watermark":"extracted/4.2.03_logo_YCbCr_Y_gaussian_0.005.png"}},{"experiment_id":"4.2.03_logo_YCbCr_Y_saltpepper_0.01","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"YCbCr","channel":"Y","condition":"With Attack","attack_type":"Salt and Pepper","attack_parameter":0.01,"repeat":0,"seed":1582810541,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.5092214518434591,"BER":0.2373046875,"PSNR_attack":25.544525333510965,"SSIM_attack":0.8597819055883024},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_YCbCr_Y.png","attacked_image":"attacked/4.2.03_logo_YCbCr_Y_saltpepper_0.01.png","extracted_watermark":"extracted/4.2.03_logo_YCbCr_Y_saltpepper_0.01.png"}},{"experiment_id":"4.2.03_logo_YCbCr_Y_saltpepper_0.03","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"YCbCr","channel":"Y","condition":"With Attack","attack_type":"Salt and Pepper","attack_parameter":0.03,"repeat":0,"seed":1463042589,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.032867992574035304,"BER":0.4833984375,"PSNR_attack":20.790729602071167,"SSIM_attack":0.6631424280686482},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_YCbCr_Y.png","attacked_image":"attacked/4.2.03_logo_YCbCr_Y_saltpepper_0.03.png","extracted_watermark":"extracted/4.2.03_logo_YCbCr_Y_saltpepper_0.03.png"}},{"experiment_id":"4.2.03_logo_YCbCr_Y_jpeg_50","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"YCbCr","channel":"Y","condition":"With Attack","attack_type":"JPEG Compression","attack_parameter":50,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.9810673976635498,"BER":0.0087890625,"PSNR_attack":28.18314484456699,"SSIM_attack":0.8919633062985578},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_YCbCr_Y.png","attacked_image":"attacked/4.2.03_logo_YCbCr_Y_jpeg_50.png","extracted_watermark":"extracted/4.2.03_logo_YCbCr_Y_jpeg_50.png"}},{"experiment_id":"4.2.03_logo_YCbCr_Y_jpeg_20","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"YCbCr","channel":"Y","condition":"With Attack","attack_type":"JPEG Compression","attack_parameter":20,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.6883979631716831,"BER":0.150390625,"PSNR_attack":25.24249403986792,"SSIM_attack":0.8031069482095465},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_YCbCr_Y.png","attacked_image":"attacked/4.2.03_logo_YCbCr_Y_jpeg_20.png","extracted_watermark":"extracted/4.2.03_logo_YCbCr_Y_jpeg_20.png"}},{"experiment_id":"4.2.03_logo_YCbCr_Y_median_3","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"YCbCr","channel":"Y","condition":"With Attack","attack_type":"Median Filtering","attack_parameter":3,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.5174464903577058,"BER":0.2333984375,"PSNR_attack":23.78044072832435,"SSIM_attack":0.7435474520615994},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_YCbCr_Y.png","attacked_image":"attacked/4.2.03_logo_YCbCr_Y_median_3.png","extracted_watermark":"extracted/4.2.03_logo_YCbCr_Y_median_3.png"}},{"experiment_id":"4.2.03_logo_YCbCr_Y_median_5","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"YCbCr","channel":"Y","condition":"With Attack","attack_type":"Median Filtering","attack_parameter":5,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.18829253539845403,"BER":0.4423828125,"PSNR_attack":21.382291922291103,"SSIM_attack":0.5208436401083208},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_YCbCr_Y.png","attacked_image":"attacked/4.2.03_logo_YCbCr_Y_median_5.png","extracted_watermark":"extracted/4.2.03_logo_YCbCr_Y_median_5.png"}},{"experiment_id":"4.2.03_logo_YCbCr_Cb_no_attack","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"YCbCr","channel":"Cb","condition":"No Attack","attack_type":"No Attack","attack_parameter":null,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":46.68172372311459,"SSIM_channel":0.9924260721458852,"PSNR_rgb":46.26436309997076,"SSIM_rgb":0.9975181919210218,"NCC":1.0,"BER":0.0,"PSNR_attack":null,"SSIM_attack":null},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_YCbCr_Cb.png","attacked_image":"embedding/watermarked_YCbCr_Cb.png","extracted_watermark":"extracted/4.2.03_logo_YCbCr_Cb_no_attack.png"}},{"experiment_id":"4.2.03_logo_YCbCr_Cb_gaussian_0.001","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"YCbCr","channel":"Cb","condition":"With Attack","attack_type":"Gaussian Noise","attack_parameter":0.001,"repeat":0,"seed":2527853134,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.8373805725997391,"BER":0.0751953125,"PSNR_attack":29.908426975359795,"SSIM_attack":0.7367088708724694},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_YCbCr_Cb.png","attacked_image":"attacked/4.2.03_logo_YCbCr_Cb_gaussian_0.001.png","extracted_watermark":"extracted/4.2.03_logo_YCbCr_Cb_gaussian_0.001.png"}},{"experiment_id":"4.2.03_logo_YCbCr_Cb_gaussian_0.005","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"YCbCr","channel":"Cb","condition":"With Attack","attack_type":"Gaussian Noise","attack_parameter":0.005,"repeat":0,"seed":584824021,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.2010850652293519,"BER":0.396484375,"PSNR_attack":22.969191749156714,"SSIM_attack":0.3856433082127463},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_YCbCr_Cb.png","attacked_image":"attacked/4.2.03_logo_YCbCr_Cb_gaussian_0.005.png","extracted_watermark":"extracted/4.2.03_logo_YCbCr_Cb_gaussian_0.005.png"}},{"experiment_id":"4.2.03_logo_YCbCr_Cb_saltpepper_0.01","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"YCbCr","channel":"Cb","condition":"With Attack","attack_type":"Salt and Pepper","attack_parameter":0.01,"repeat":0,"seed":1582810541,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.5167198583490629,"BER":0.2353515625,"PSNR_attack":25.823313832276074,"SSIM_attack":0.7434693899945496},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_YCbCr_Cb.png","attacked_image":"attacked/4.2.03_logo_YCbCr_Cb_saltpepper_0.01.png","extracted_watermark":"extracted/4.2.03_logo_YCbCr_Cb_saltpepper_0.01.png"}},{"experiment_id":"4.2.03_logo_YCbCr_Cb_saltpepper_0.03","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"YCbCr","channel":"Cb","condition":"With Attack","attack_type":"Salt and Pepper","attack_parameter":0.03,"repeat":0,"seed":1463042589,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.07681386313742032,"BER":0.4609375,"PSNR_attack":21.061154977304337,"SSIM_attack":0.4419714576401819},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_YCbCr_Cb.png","attacked_image":"attacked/4.2.03_logo_YCbCr_Cb_saltpepper_0.03.png","extracted_watermark":"extracted/4.2.03_logo_YCbCr_Cb_saltpepper_0.03.png"}},{"experiment_id":"4.2.03_logo_YCbCr_Cb_jpeg_50","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"YCbCr","channel":"Cb","condition":"With Attack","attack_type":"JPEG Compression","attack_parameter":50,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.9957821013442985,"BER":0.001953125,"PSNR_attack":32.42375283191271,"SSIM_attack":0.8116257170379376},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_YCbCr_Cb.png","attacked_image":"attacked/4.2.03_logo_YCbCr_Cb_jpeg_50.png","extracted_watermark":"extracted/4.2.03_logo_YCbCr_Cb_jpeg_50.png"}},{"experiment_id":"4.2.03_logo_YCbCr_Cb_jpeg_20","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"YCbCr","channel":"Cb","condition":"With Attack","attack_type":"JPEG Compression","attack_parameter":20,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.7084198318627295,"BER":0.1533203125,"PSNR_attack":30.59542390681785,"SSIM_attack":0.7085653290193136},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_YCbCr_Cb.png","attacked_image":"attacked/4.2.03_logo_YCbCr_Cb_jpeg_20.png","extracted_watermark":"extracted/4.2.03_logo_YCbCr_Cb_jpeg_20.png"}},{"experiment_id":"4.2.03_logo_YCbCr_Cb_median_3","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"YCbCr","channel":"Cb","condition":"With Attack","attack_type":"Median Filtering","attack_parameter":3,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.8790143466972565,"BER":0.0595703125,"PSNR_attack":31.42141776577858,"SSIM_attack":0.741577449684803},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_YCbCr_Cb.png","attacked_image":"attacked/4.2.03_logo_YCbCr_Cb_median_3.png","extracted_watermark":"extracted/4.2.03_logo_YCbCr_Cb_median_3.png"}},{"experiment_id":"4.2.03_logo_YCbCr_Cb_median_5","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"YCbCr","channel":"Cb","condition":"With Attack","attack_type":"Median Filtering","attack_parameter":5,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.32412109514726894,"BER":0.455078125,"PSNR_attack":30.10252057698783,"SSIM_attack":0.6339069402113979},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_YCbCr_Cb.png","attacked_image":"attacked/4.2.03_logo_YCbCr_Cb_median_5.png","extracted_watermark":"extracted/4.2.03_logo_YCbCr_Cb_median_5.png"}},{"experiment_id":"4.2.03_logo_YCbCr_Cr_no_attack","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"YCbCr","channel":"Cr","condition":"No Attack","attack_type":"No Attack","attack_parameter":null,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":46.33794093860602,"SSIM_channel":0.9906097762310024,"PSNR_rgb":46.97016348602461,"SSIM_rgb":0.9971557437632317,"NCC":1.0,"BER":0.0,"PSNR_attack":null,"SSIM_attack":null},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_YCbCr_Cr.png","attacked_image":"embedding/watermarked_YCbCr_Cr.png","extracted_watermark":"extracted/4.2.03_logo_YCbCr_Cr_no_attack.png"}},{"experiment_id":"4.2.03_logo_YCbCr_Cr_gaussian_0.001","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"YCbCr","channel":"Cr","condition":"With Attack","attack_type":"Gaussian Noise","attack_parameter":0.001,"repeat":0,"seed":2527853134,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.839389329599427,"BER":0.07421875,"PSNR_attack":29.897633708355155,"SSIM_attack":0.7160807963710096},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_YCbCr_Cr.png","attacked_image":"attacked/4.2.03_logo_YCbCr_Cr_gaussian_0.001.png","extracted_watermark":"extracted/4.2.03_logo_YCbCr_Cr_gaussian_0.001.png"}},{"experiment_id":"4.2.03_logo_YCbCr_Cr_gaussian_0.005","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"YCbCr","channel":"Cr","condition":"With Attack","attack_type":"Gaussian Noise","attack_parameter":0.005,"repeat":0,"seed":584824021,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.22484646549248544,"BER":0.3837890625,"PSNR_attack":22.977019926988376,"SSIM_attack":0.36130855269513246},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_YCbCr_Cr.png","attacked_image":"attacked/4.2.03_logo_YCbCr_Cr_gaussian_0.005.png","extracted_watermark":"extracted/4.2.03_logo_YCbCr_Cr_gaussian_0.005.png"}},{"experiment_id":"4.2.03_logo_YCbCr_Cr_saltpepper_0.01","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"YCbCr","channel":"Cr","condition":"With Attack","attack_type":"Salt and Pepper","attack_parameter":0.01,"repeat":0,"seed":1582810541,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.5317954875699453,"BER":0.23046875,"PSNR_attack":25.796126864393393,"SSIM_attack":0.73606215759671},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_YCbCr_Cr.png","attacked_image":"attacked/4.2.03_logo_YCbCr_Cr_saltpepper_0.01.png","extracted_watermark":"extracted/4.2.03_logo_YCbCr_Cr_saltpepper_0.01.png"}},{"experiment_id":"4.2.03_logo_YCbCr_Cr_saltpepper_0.03","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"YCbCr","channel":"Cr","condition":"With Attack","attack_type":"Salt and Pepper","attack_parameter":0.03,"repeat":0,"seed":1463042589,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.10523396119759441,"BER":0.4443359375,"PSNR_attack":21.018179379080635,"SSIM_attack":0.4330068518715984},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_YCbCr_Cr.png","attacked_image":"attacked/4.2.03_logo_YCbCr_Cr_saltpepper_0.03.png","extracted_watermark":"extracted/4.2.03_logo_YCbCr_Cr_saltpepper_0.03.png"}},{"experiment_id":"4.2.03_logo_YCbCr_Cr_jpeg_50","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"YCbCr","channel":"Cr","condition":"With Attack","attack_type":"JPEG Compression","attack_parameter":50,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":1.0,"BER":0.0,"PSNR_attack":32.9499367401071,"SSIM_attack":0.7970478551522066},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_YCbCr_Cr.png","attacked_image":"attacked/4.2.03_logo_YCbCr_Cr_jpeg_50.png","extracted_watermark":"extracted/4.2.03_logo_YCbCr_Cr_jpeg_50.png"}},{"experiment_id":"4.2.03_logo_YCbCr_Cr_jpeg_20","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"YCbCr","channel":"Cr","condition":"With Attack","attack_type":"JPEG Compression","attack_parameter":20,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.6891141943815886,"BER":0.1650390625,"PSNR_attack":31.320375701143647,"SSIM_attack":0.7070401617335991},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_YCbCr_Cr.png","attacked_image":"attacked/4.2.03_logo_YCbCr_Cr_jpeg_20.png","extracted_watermark":"extracted/4.2.03_logo_YCbCr_Cr_jpeg_20.png"}},{"experiment_id":"4.2.03_logo_YCbCr_Cr_median_3","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"YCbCr","channel":"Cr","condition":"With Attack","attack_type":"Median Filtering","attack_parameter":3,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.8576116639082167,"BER":0.0703125,"PSNR_attack":32.51477471641196,"SSIM_attack":0.7554384967004852},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_YCbCr_Cr.png","attacked_image":"attacked/4.2.03_logo_YCbCr_Cr_median_3.png","extracted_watermark":"extracted/4.2.03_logo_YCbCr_Cr_median_3.png"}},{"experiment_id":"4.2.03_logo_YCbCr_Cr_median_5","host_image":"4.2.03.png","watermark_image":"logo.png","color_space":"YCbCr","channel":"Cr","condition":"With Attack","attack_type":"Median Filtering","attack_parameter":5,"repeat":null,"seed":null,"qim_delta":60.0,"status":"success","metrics":{"PSNR_channel":null,"SSIM_channel":null,"PSNR_rgb":null,"SSIM_rgb":null,"NCC":0.2391383092291714,"BER":0.49609375,"PSNR_attack":31.17307592138443,"SSIM_attack":0.6720021990979247},"images":{"original_host":"original/host_4.2.03.png","original_watermark":"original/watermark_logo_scaled.png","watermarked_image":"embedding/watermarked_YCbCr_Cr.png","attacked_image":"attacked/4.2.03_logo_YCbCr_Cr_median_5.png","extracted_watermark":"extracted/4.2.03_logo_YCbCr_Cr_median_5.png"}}]};
+        const DATA = {"title": "Visual Results - Watermarking Hybrid DWT-DCT (RGB vs YCbCr)", "originals": {"host_image": "original/host_4.2.03.png", "watermark_original": "original/watermark_logo_scaled.png", "watermark_raw": "original/watermark_logo.png", "watermark_logo_raw": "original/logo_logo_raw.png", "watermark_logo_padded": "original/logo_logo_padded.png"}, "embeddings": {"RGB_R": {"color_space": "RGB", "channel": "R", "watermarked_rgb": "embedding/watermarked_RGB_R.png", "watermarked_channel": "embedding/channel_RGB_R.png"}, "RGB_G": {"color_space": "RGB", "channel": "G", "watermarked_rgb": "embedding/watermarked_RGB_G.png", "watermarked_channel": "embedding/channel_RGB_G.png"}, "RGB_B": {"color_space": "RGB", "channel": "B", "watermarked_rgb": "embedding/watermarked_RGB_B.png", "watermarked_channel": "embedding/channel_RGB_B.png"}, "YCbCr_Y": {"color_space": "YCbCr", "channel": "Y", "watermarked_rgb": "embedding/watermarked_YCbCr_Y.png", "watermarked_channel": "embedding/channel_YCbCr_Y.png"}, "YCbCr_Cb": {"color_space": "YCbCr", "channel": "Cb", "watermarked_rgb": "embedding/watermarked_YCbCr_Cb.png", "watermarked_channel": "embedding/channel_YCbCr_Cb.png"}, "YCbCr_Cr": {"color_space": "YCbCr", "channel": "Cr", "watermarked_rgb": "embedding/watermarked_YCbCr_Cr.png", "watermarked_channel": "embedding/channel_YCbCr_Cr.png"}}, "total_experiments": 54, "experiments": [{"experiment_id": "4.2.03_logo_RGB_R_no_attack", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "RGB", "channel": "R", "condition": "No Attack", "attack_type": "No Attack", "attack_parameter": null, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": 47.555358221453815, "SSIM_channel": 0.9972132945941412, "PSNR_rgb": 52.03199514021634, "SSIM_rgb": 0.9990093577396069, "NCC": 1.0, "BER": 0.0, "PSNR_attack": null, "SSIM_attack": null}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_RGB_R.png", "attacked_image": "embedding/watermarked_RGB_R.png", "extracted_watermark": "extracted/4.2.03_logo_RGB_R_no_attack.png"}}, {"experiment_id": "4.2.03_logo_RGB_R_gaussian_0.001", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "RGB", "channel": "R", "condition": "With Attack", "attack_type": "Gaussian Noise", "attack_parameter": 0.001, "repeat": 0, "seed": 2527853134, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.8509637888766568, "BER": 0.0693359375, "PSNR_attack": 29.97072604818477, "SSIM_attack": 0.8784540479977383}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_RGB_R.png", "attacked_image": "attacked/4.2.03_logo_RGB_R_gaussian_0.001.png", "extracted_watermark": "extracted/4.2.03_logo_RGB_R_gaussian_0.001.png"}}, {"experiment_id": "4.2.03_logo_RGB_R_gaussian_0.005", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "RGB", "channel": "R", "condition": "With Attack", "attack_type": "Gaussian Noise", "attack_parameter": 0.005, "repeat": 0, "seed": 584824021, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.22484646549248544, "BER": 0.3837890625, "PSNR_attack": 23.11327833850198, "SSIM_attack": 0.6630842364569325}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_RGB_R.png", "attacked_image": "attacked/4.2.03_logo_RGB_R_gaussian_0.005.png", "extracted_watermark": "extracted/4.2.03_logo_RGB_R_gaussian_0.005.png"}}, {"experiment_id": "4.2.03_logo_RGB_R_saltpepper_0.01", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "RGB", "channel": "R", "condition": "With Attack", "attack_type": "Salt and Pepper", "attack_parameter": 0.01, "repeat": 0, "seed": 1582810541, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.49936136870652814, "BER": 0.2421875, "PSNR_attack": 25.307886579680844, "SSIM_attack": 0.8627318807527179}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_RGB_R.png", "attacked_image": "attacked/4.2.03_logo_RGB_R_saltpepper_0.01.png", "extracted_watermark": "extracted/4.2.03_logo_RGB_R_saltpepper_0.01.png"}}, {"experiment_id": "4.2.03_logo_RGB_R_saltpepper_0.03", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "RGB", "channel": "R", "condition": "With Attack", "attack_type": "Salt and Pepper", "attack_parameter": 0.03, "repeat": 0, "seed": 1463042589, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.06077068772500606, "BER": 0.474609375, "PSNR_attack": 20.50954325230994, "SSIM_attack": 0.6627267298490777}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_RGB_R.png", "attacked_image": "attacked/4.2.03_logo_RGB_R_saltpepper_0.03.png", "extracted_watermark": "extracted/4.2.03_logo_RGB_R_saltpepper_0.03.png"}}, {"experiment_id": "4.2.03_logo_RGB_R_jpeg_50", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "RGB", "channel": "R", "condition": "With Attack", "attack_type": "JPEG Compression", "attack_parameter": 50, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.9768477883894027, "BER": 0.0107421875, "PSNR_attack": 27.737681975662063, "SSIM_attack": 0.8661209254668285}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_RGB_R.png", "attacked_image": "attacked/4.2.03_logo_RGB_R_jpeg_50.png", "extracted_watermark": "extracted/4.2.03_logo_RGB_R_jpeg_50.png"}}, {"experiment_id": "4.2.03_logo_RGB_R_jpeg_20", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "RGB", "channel": "R", "condition": "With Attack", "attack_type": "JPEG Compression", "attack_parameter": 20, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.6905467645453643, "BER": 0.146484375, "PSNR_attack": 25.153711563107386, "SSIM_attack": 0.7752729393216955}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_RGB_R.png", "attacked_image": "attacked/4.2.03_logo_RGB_R_jpeg_20.png", "extracted_watermark": "extracted/4.2.03_logo_RGB_R_jpeg_20.png"}}, {"experiment_id": "4.2.03_logo_RGB_R_median_3", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "RGB", "channel": "R", "condition": "With Attack", "attack_type": "Median Filtering", "attack_parameter": 3, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.5415806918413787, "BER": 0.2255859375, "PSNR_attack": 23.814254951720596, "SSIM_attack": 0.7081249660926445}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_RGB_R.png", "attacked_image": "attacked/4.2.03_logo_RGB_R_median_3.png", "extracted_watermark": "extracted/4.2.03_logo_RGB_R_median_3.png"}}, {"experiment_id": "4.2.03_logo_RGB_R_median_5", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "RGB", "channel": "R", "condition": "With Attack", "attack_type": "Median Filtering", "attack_parameter": 5, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.17900281527059514, "BER": 0.443359375, "PSNR_attack": 21.860472537104137, "SSIM_attack": 0.5209410304440822}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_RGB_R.png", "attacked_image": "attacked/4.2.03_logo_RGB_R_median_5.png", "extracted_watermark": "extracted/4.2.03_logo_RGB_R_median_5.png"}}, {"experiment_id": "4.2.03_logo_RGB_G_no_attack", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "RGB", "channel": "G", "condition": "No Attack", "attack_type": "No Attack", "attack_parameter": null, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": 47.613992403904454, "SSIM_channel": 0.9979206800337935, "PSNR_rgb": 52.13472016341363, "SSIM_rgb": 0.9992680970751397, "NCC": 1.0, "BER": 0.0, "PSNR_attack": null, "SSIM_attack": null}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_RGB_G.png", "attacked_image": "embedding/watermarked_RGB_G.png", "extracted_watermark": "extracted/4.2.03_logo_RGB_G_no_attack.png"}}, {"experiment_id": "4.2.03_logo_RGB_G_gaussian_0.001", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "RGB", "channel": "G", "condition": "With Attack", "attack_type": "Gaussian Noise", "attack_parameter": 0.001, "repeat": 0, "seed": 2527853134, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.8316387953009484, "BER": 0.078125, "PSNR_attack": 29.929911104412493, "SSIM_attack": 0.9003035164598596}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_RGB_G.png", "attacked_image": "attacked/4.2.03_logo_RGB_G_gaussian_0.001.png", "extracted_watermark": "extracted/4.2.03_logo_RGB_G_gaussian_0.001.png"}}, {"experiment_id": "4.2.03_logo_RGB_G_gaussian_0.005", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "RGB", "channel": "G", "condition": "With Attack", "attack_type": "Gaussian Noise", "attack_parameter": 0.005, "repeat": 0, "seed": 584824021, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.20940138205346465, "BER": 0.3896484375, "PSNR_attack": 22.987423456373772, "SSIM_attack": 0.7104485909846149}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_RGB_G.png", "attacked_image": "attacked/4.2.03_logo_RGB_G_gaussian_0.005.png", "extracted_watermark": "extracted/4.2.03_logo_RGB_G_gaussian_0.005.png"}}, {"experiment_id": "4.2.03_logo_RGB_G_saltpepper_0.01", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "RGB", "channel": "G", "condition": "With Attack", "attack_type": "Salt and Pepper", "attack_parameter": 0.01, "repeat": 0, "seed": 1582810541, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.49852067846081544, "BER": 0.2421875, "PSNR_attack": 25.404809829609164, "SSIM_attack": 0.8751103018315234}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_RGB_G.png", "attacked_image": "attacked/4.2.03_logo_RGB_G_saltpepper_0.01.png", "extracted_watermark": "extracted/4.2.03_logo_RGB_G_saltpepper_0.01.png"}}, {"experiment_id": "4.2.03_logo_RGB_G_saltpepper_0.03", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "RGB", "channel": "G", "condition": "With Attack", "attack_type": "Salt and Pepper", "attack_parameter": 0.03, "repeat": 0, "seed": 1463042589, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.02563358213247513, "BER": 0.4912109375, "PSNR_attack": 20.658293510018186, "SSIM_attack": 0.6958288402522281}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_RGB_G.png", "attacked_image": "attacked/4.2.03_logo_RGB_G_saltpepper_0.03.png", "extracted_watermark": "extracted/4.2.03_logo_RGB_G_saltpepper_0.03.png"}}, {"experiment_id": "4.2.03_logo_RGB_G_jpeg_50", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "RGB", "channel": "G", "condition": "With Attack", "attack_type": "JPEG Compression", "attack_parameter": 50, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.9746094718571783, "BER": 0.01171875, "PSNR_attack": 27.447849298970844, "SSIM_attack": 0.8910051429059906}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_RGB_G.png", "attacked_image": "attacked/4.2.03_logo_RGB_G_jpeg_50.png", "extracted_watermark": "extracted/4.2.03_logo_RGB_G_jpeg_50.png"}}, {"experiment_id": "4.2.03_logo_RGB_G_jpeg_20", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "RGB", "channel": "G", "condition": "With Attack", "attack_type": "JPEG Compression", "attack_parameter": 20, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.6942579454728354, "BER": 0.1474609375, "PSNR_attack": 24.461101391206178, "SSIM_attack": 0.8022682240038852}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_RGB_G.png", "attacked_image": "attacked/4.2.03_logo_RGB_G_jpeg_20.png", "extracted_watermark": "extracted/4.2.03_logo_RGB_G_jpeg_20.png"}}, {"experiment_id": "4.2.03_logo_RGB_G_median_3", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "RGB", "channel": "G", "condition": "With Attack", "attack_type": "Median Filtering", "attack_parameter": 3, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.47164553967778045, "BER": 0.2607421875, "PSNR_attack": 22.760386855106525, "SSIM_attack": 0.721871251761929}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_RGB_G.png", "attacked_image": "attacked/4.2.03_logo_RGB_G_median_3.png", "extracted_watermark": "extracted/4.2.03_logo_RGB_G_median_3.png"}}, {"experiment_id": "4.2.03_logo_RGB_G_median_5", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "RGB", "channel": "G", "condition": "With Attack", "attack_type": "Median Filtering", "attack_parameter": 5, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.11105117091620786, "BER": 0.470703125, "PSNR_attack": 20.4488922332194, "SSIM_attack": 0.49631794569412235}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_RGB_G.png", "attacked_image": "attacked/4.2.03_logo_RGB_G_median_5.png", "extracted_watermark": "extracted/4.2.03_logo_RGB_G_median_5.png"}}, {"experiment_id": "4.2.03_logo_RGB_B_no_attack", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "RGB", "channel": "B", "condition": "No Attack", "attack_type": "No Attack", "attack_parameter": null, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": 47.56763822522391, "SSIM_channel": 0.997763206299815, "PSNR_rgb": 52.02166157831937, "SSIM_rgb": 0.9992001722497893, "NCC": 1.0, "BER": 0.0, "PSNR_attack": null, "SSIM_attack": null}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_RGB_B.png", "attacked_image": "embedding/watermarked_RGB_B.png", "extracted_watermark": "extracted/4.2.03_logo_RGB_B_no_attack.png"}}, {"experiment_id": "4.2.03_logo_RGB_B_gaussian_0.001", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "RGB", "channel": "B", "condition": "With Attack", "attack_type": "Gaussian Noise", "attack_parameter": 0.001, "repeat": 0, "seed": 2527853134, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.8254529329813787, "BER": 0.0810546875, "PSNR_attack": 29.939157497717122, "SSIM_attack": 0.90505510733524}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_RGB_B.png", "attacked_image": "attacked/4.2.03_logo_RGB_B_gaussian_0.001.png", "extracted_watermark": "extracted/4.2.03_logo_RGB_B_gaussian_0.001.png"}}, {"experiment_id": "4.2.03_logo_RGB_B_gaussian_0.005", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "RGB", "channel": "B", "condition": "With Attack", "attack_type": "Gaussian Noise", "attack_parameter": 0.005, "repeat": 0, "seed": 584824021, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.22659679504305513, "BER": 0.384765625, "PSNR_attack": 23.08848927980568, "SSIM_attack": 0.7281279443526958}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_RGB_B.png", "attacked_image": "attacked/4.2.03_logo_RGB_B_gaussian_0.005.png", "extracted_watermark": "extracted/4.2.03_logo_RGB_B_gaussian_0.005.png"}}, {"experiment_id": "4.2.03_logo_RGB_B_saltpepper_0.01", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "RGB", "channel": "B", "condition": "With Attack", "attack_type": "Salt and Pepper", "attack_parameter": 0.01, "repeat": 0, "seed": 1582810541, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.46647103349359414, "BER": 0.2578125, "PSNR_attack": 25.05121011906073, "SSIM_attack": 0.8845713026775333}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_RGB_B.png", "attacked_image": "attacked/4.2.03_logo_RGB_B_saltpepper_0.01.png", "extracted_watermark": "extracted/4.2.03_logo_RGB_B_saltpepper_0.01.png"}}, {"experiment_id": "4.2.03_logo_RGB_B_saltpepper_0.03", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "RGB", "channel": "B", "condition": "With Attack", "attack_type": "Salt and Pepper", "attack_parameter": 0.03, "repeat": 0, "seed": 1463042589, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.046979859955847164, "BER": 0.478515625, "PSNR_attack": 20.262241054216837, "SSIM_attack": 0.7136717416124649}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_RGB_B.png", "attacked_image": "attacked/4.2.03_logo_RGB_B_saltpepper_0.03.png", "extracted_watermark": "extracted/4.2.03_logo_RGB_B_saltpepper_0.03.png"}}, {"experiment_id": "4.2.03_logo_RGB_B_jpeg_50", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "RGB", "channel": "B", "condition": "With Attack", "attack_type": "JPEG Compression", "attack_parameter": 50, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.9852346666670685, "BER": 0.0068359375, "PSNR_attack": 27.527778742538302, "SSIM_attack": 0.8986085096685722}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_RGB_B.png", "attacked_image": "attacked/4.2.03_logo_RGB_B_jpeg_50.png", "extracted_watermark": "extracted/4.2.03_logo_RGB_B_jpeg_50.png"}}, {"experiment_id": "4.2.03_logo_RGB_B_jpeg_20", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "RGB", "channel": "B", "condition": "With Attack", "attack_type": "JPEG Compression", "attack_parameter": 20, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.6983198983024343, "BER": 0.142578125, "PSNR_attack": 24.50195312977662, "SSIM_attack": 0.8079137323365033}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_RGB_B.png", "attacked_image": "attacked/4.2.03_logo_RGB_B_jpeg_20.png", "extracted_watermark": "extracted/4.2.03_logo_RGB_B_jpeg_20.png"}}, {"experiment_id": "4.2.03_logo_RGB_B_median_3", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "RGB", "channel": "B", "condition": "With Attack", "attack_type": "Median Filtering", "attack_parameter": 3, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.3895213597880826, "BER": 0.2958984375, "PSNR_attack": 23.082262615655647, "SSIM_attack": 0.7224632877308307}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_RGB_B.png", "attacked_image": "attacked/4.2.03_logo_RGB_B_median_3.png", "extracted_watermark": "extracted/4.2.03_logo_RGB_B_median_3.png"}}, {"experiment_id": "4.2.03_logo_RGB_B_median_5", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "RGB", "channel": "B", "condition": "With Attack", "attack_type": "Median Filtering", "attack_parameter": 5, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.15693478886727394, "BER": 0.4365234375, "PSNR_attack": 20.446266329521634, "SSIM_attack": 0.4832603752312631}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_RGB_B.png", "attacked_image": "attacked/4.2.03_logo_RGB_B_median_5.png", "extracted_watermark": "extracted/4.2.03_logo_RGB_B_median_5.png"}}, {"experiment_id": "4.2.03_logo_YCbCr_Y_no_attack", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "YCbCr", "channel": "Y", "condition": "No Attack", "attack_type": "No Attack", "attack_parameter": null, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": 47.68312779256841, "SSIM_channel": 0.9976417175173473, "PSNR_rgb": 47.357162634733214, "SSIM_rgb": 0.9975869116280406, "NCC": 1.0, "BER": 0.0, "PSNR_attack": null, "SSIM_attack": null}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_YCbCr_Y.png", "attacked_image": "embedding/watermarked_YCbCr_Y.png", "extracted_watermark": "extracted/4.2.03_logo_YCbCr_Y_no_attack.png"}}, {"experiment_id": "4.2.03_logo_YCbCr_Y_gaussian_0.001", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "YCbCr", "channel": "Y", "condition": "With Attack", "attack_type": "Gaussian Noise", "attack_parameter": 0.001, "repeat": 0, "seed": 2527853134, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.8436161612682073, "BER": 0.072265625, "PSNR_attack": 29.926895886653323, "SSIM_attack": 0.8843649471539059}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_YCbCr_Y.png", "attacked_image": "attacked/4.2.03_logo_YCbCr_Y_gaussian_0.001.png", "extracted_watermark": "extracted/4.2.03_logo_YCbCr_Y_gaussian_0.001.png"}}, {"experiment_id": "4.2.03_logo_YCbCr_Y_gaussian_0.005", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "YCbCr", "channel": "Y", "condition": "With Attack", "attack_type": "Gaussian Noise", "attack_parameter": 0.005, "repeat": 0, "seed": 584824021, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.20597698216298205, "BER": 0.392578125, "PSNR_attack": 22.984533085637434, "SSIM_attack": 0.6736323346741689}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_YCbCr_Y.png", "attacked_image": "attacked/4.2.03_logo_YCbCr_Y_gaussian_0.005.png", "extracted_watermark": "extracted/4.2.03_logo_YCbCr_Y_gaussian_0.005.png"}}, {"experiment_id": "4.2.03_logo_YCbCr_Y_saltpepper_0.01", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "YCbCr", "channel": "Y", "condition": "With Attack", "attack_type": "Salt and Pepper", "attack_parameter": 0.01, "repeat": 0, "seed": 1582810541, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.5092214518434591, "BER": 0.2373046875, "PSNR_attack": 25.544525333510965, "SSIM_attack": 0.8597819055883024}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_YCbCr_Y.png", "attacked_image": "attacked/4.2.03_logo_YCbCr_Y_saltpepper_0.01.png", "extracted_watermark": "extracted/4.2.03_logo_YCbCr_Y_saltpepper_0.01.png"}}, {"experiment_id": "4.2.03_logo_YCbCr_Y_saltpepper_0.03", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "YCbCr", "channel": "Y", "condition": "With Attack", "attack_type": "Salt and Pepper", "attack_parameter": 0.03, "repeat": 0, "seed": 1463042589, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.032867992574035304, "BER": 0.4833984375, "PSNR_attack": 20.790729602071167, "SSIM_attack": 0.6631424280686484}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_YCbCr_Y.png", "attacked_image": "attacked/4.2.03_logo_YCbCr_Y_saltpepper_0.03.png", "extracted_watermark": "extracted/4.2.03_logo_YCbCr_Y_saltpepper_0.03.png"}}, {"experiment_id": "4.2.03_logo_YCbCr_Y_jpeg_50", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "YCbCr", "channel": "Y", "condition": "With Attack", "attack_type": "JPEG Compression", "attack_parameter": 50, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.9810673976635498, "BER": 0.0087890625, "PSNR_attack": 28.18314484456699, "SSIM_attack": 0.8919633062985578}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_YCbCr_Y.png", "attacked_image": "attacked/4.2.03_logo_YCbCr_Y_jpeg_50.png", "extracted_watermark": "extracted/4.2.03_logo_YCbCr_Y_jpeg_50.png"}}, {"experiment_id": "4.2.03_logo_YCbCr_Y_jpeg_20", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "YCbCr", "channel": "Y", "condition": "With Attack", "attack_type": "JPEG Compression", "attack_parameter": 20, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.6883979631716831, "BER": 0.150390625, "PSNR_attack": 25.24249403986792, "SSIM_attack": 0.8031069482095462}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_YCbCr_Y.png", "attacked_image": "attacked/4.2.03_logo_YCbCr_Y_jpeg_20.png", "extracted_watermark": "extracted/4.2.03_logo_YCbCr_Y_jpeg_20.png"}}, {"experiment_id": "4.2.03_logo_YCbCr_Y_median_3", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "YCbCr", "channel": "Y", "condition": "With Attack", "attack_type": "Median Filtering", "attack_parameter": 3, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.5174464903577058, "BER": 0.2333984375, "PSNR_attack": 23.78044072832435, "SSIM_attack": 0.7435474520615993}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_YCbCr_Y.png", "attacked_image": "attacked/4.2.03_logo_YCbCr_Y_median_3.png", "extracted_watermark": "extracted/4.2.03_logo_YCbCr_Y_median_3.png"}}, {"experiment_id": "4.2.03_logo_YCbCr_Y_median_5", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "YCbCr", "channel": "Y", "condition": "With Attack", "attack_type": "Median Filtering", "attack_parameter": 5, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.18829253539845403, "BER": 0.4423828125, "PSNR_attack": 21.382291922291103, "SSIM_attack": 0.5208436401083207}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_YCbCr_Y.png", "attacked_image": "attacked/4.2.03_logo_YCbCr_Y_median_5.png", "extracted_watermark": "extracted/4.2.03_logo_YCbCr_Y_median_5.png"}}, {"experiment_id": "4.2.03_logo_YCbCr_Cb_no_attack", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "YCbCr", "channel": "Cb", "condition": "No Attack", "attack_type": "No Attack", "attack_parameter": null, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": 46.68172372311459, "SSIM_channel": 0.9924260721458816, "PSNR_rgb": 46.26436309997076, "SSIM_rgb": 0.997518191921022, "NCC": 1.0, "BER": 0.0, "PSNR_attack": null, "SSIM_attack": null}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_YCbCr_Cb.png", "attacked_image": "embedding/watermarked_YCbCr_Cb.png", "extracted_watermark": "extracted/4.2.03_logo_YCbCr_Cb_no_attack.png"}}, {"experiment_id": "4.2.03_logo_YCbCr_Cb_gaussian_0.001", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "YCbCr", "channel": "Cb", "condition": "With Attack", "attack_type": "Gaussian Noise", "attack_parameter": 0.001, "repeat": 0, "seed": 2527853134, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.8373805725997391, "BER": 0.0751953125, "PSNR_attack": 29.9084269753598, "SSIM_attack": 0.7367088708724691}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_YCbCr_Cb.png", "attacked_image": "attacked/4.2.03_logo_YCbCr_Cb_gaussian_0.001.png", "extracted_watermark": "extracted/4.2.03_logo_YCbCr_Cb_gaussian_0.001.png"}}, {"experiment_id": "4.2.03_logo_YCbCr_Cb_gaussian_0.005", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "YCbCr", "channel": "Cb", "condition": "With Attack", "attack_type": "Gaussian Noise", "attack_parameter": 0.005, "repeat": 0, "seed": 584824021, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.2010850652293519, "BER": 0.396484375, "PSNR_attack": 22.969191749156714, "SSIM_attack": 0.3856433082127462}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_YCbCr_Cb.png", "attacked_image": "attacked/4.2.03_logo_YCbCr_Cb_gaussian_0.005.png", "extracted_watermark": "extracted/4.2.03_logo_YCbCr_Cb_gaussian_0.005.png"}}, {"experiment_id": "4.2.03_logo_YCbCr_Cb_saltpepper_0.01", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "YCbCr", "channel": "Cb", "condition": "With Attack", "attack_type": "Salt and Pepper", "attack_parameter": 0.01, "repeat": 0, "seed": 1582810541, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.5167198583490629, "BER": 0.2353515625, "PSNR_attack": 25.823313832276074, "SSIM_attack": 0.7434693899945497}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_YCbCr_Cb.png", "attacked_image": "attacked/4.2.03_logo_YCbCr_Cb_saltpepper_0.01.png", "extracted_watermark": "extracted/4.2.03_logo_YCbCr_Cb_saltpepper_0.01.png"}}, {"experiment_id": "4.2.03_logo_YCbCr_Cb_saltpepper_0.03", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "YCbCr", "channel": "Cb", "condition": "With Attack", "attack_type": "Salt and Pepper", "attack_parameter": 0.03, "repeat": 0, "seed": 1463042589, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.07681386313742032, "BER": 0.4609375, "PSNR_attack": 21.061154977304337, "SSIM_attack": 0.44197145764018186}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_YCbCr_Cb.png", "attacked_image": "attacked/4.2.03_logo_YCbCr_Cb_saltpepper_0.03.png", "extracted_watermark": "extracted/4.2.03_logo_YCbCr_Cb_saltpepper_0.03.png"}}, {"experiment_id": "4.2.03_logo_YCbCr_Cb_jpeg_50", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "YCbCr", "channel": "Cb", "condition": "With Attack", "attack_type": "JPEG Compression", "attack_parameter": 50, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.9957821013442985, "BER": 0.001953125, "PSNR_attack": 32.42375283191271, "SSIM_attack": 0.8116257170379377}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_YCbCr_Cb.png", "attacked_image": "attacked/4.2.03_logo_YCbCr_Cb_jpeg_50.png", "extracted_watermark": "extracted/4.2.03_logo_YCbCr_Cb_jpeg_50.png"}}, {"experiment_id": "4.2.03_logo_YCbCr_Cb_jpeg_20", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "YCbCr", "channel": "Cb", "condition": "With Attack", "attack_type": "JPEG Compression", "attack_parameter": 20, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.7084198318627295, "BER": 0.1533203125, "PSNR_attack": 30.59542390681785, "SSIM_attack": 0.7085653290193136}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_YCbCr_Cb.png", "attacked_image": "attacked/4.2.03_logo_YCbCr_Cb_jpeg_20.png", "extracted_watermark": "extracted/4.2.03_logo_YCbCr_Cb_jpeg_20.png"}}, {"experiment_id": "4.2.03_logo_YCbCr_Cb_median_3", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "YCbCr", "channel": "Cb", "condition": "With Attack", "attack_type": "Median Filtering", "attack_parameter": 3, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.8790143466972565, "BER": 0.0595703125, "PSNR_attack": 31.42141776577858, "SSIM_attack": 0.7415774496848029}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_YCbCr_Cb.png", "attacked_image": "attacked/4.2.03_logo_YCbCr_Cb_median_3.png", "extracted_watermark": "extracted/4.2.03_logo_YCbCr_Cb_median_3.png"}}, {"experiment_id": "4.2.03_logo_YCbCr_Cb_median_5", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "YCbCr", "channel": "Cb", "condition": "With Attack", "attack_type": "Median Filtering", "attack_parameter": 5, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.32412109514726894, "BER": 0.455078125, "PSNR_attack": 30.10252057698783, "SSIM_attack": 0.6339069402113982}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_YCbCr_Cb.png", "attacked_image": "attacked/4.2.03_logo_YCbCr_Cb_median_5.png", "extracted_watermark": "extracted/4.2.03_logo_YCbCr_Cb_median_5.png"}}, {"experiment_id": "4.2.03_logo_YCbCr_Cr_no_attack", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "YCbCr", "channel": "Cr", "condition": "No Attack", "attack_type": "No Attack", "attack_parameter": null, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": 46.33794093860602, "SSIM_channel": 0.9906097762310014, "PSNR_rgb": 46.97016348602461, "SSIM_rgb": 0.9971557437632314, "NCC": 1.0, "BER": 0.0, "PSNR_attack": null, "SSIM_attack": null}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_YCbCr_Cr.png", "attacked_image": "embedding/watermarked_YCbCr_Cr.png", "extracted_watermark": "extracted/4.2.03_logo_YCbCr_Cr_no_attack.png"}}, {"experiment_id": "4.2.03_logo_YCbCr_Cr_gaussian_0.001", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "YCbCr", "channel": "Cr", "condition": "With Attack", "attack_type": "Gaussian Noise", "attack_parameter": 0.001, "repeat": 0, "seed": 2527853134, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.839389329599427, "BER": 0.07421875, "PSNR_attack": 29.897633708355155, "SSIM_attack": 0.7160807963710095}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_YCbCr_Cr.png", "attacked_image": "attacked/4.2.03_logo_YCbCr_Cr_gaussian_0.001.png", "extracted_watermark": "extracted/4.2.03_logo_YCbCr_Cr_gaussian_0.001.png"}}, {"experiment_id": "4.2.03_logo_YCbCr_Cr_gaussian_0.005", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "YCbCr", "channel": "Cr", "condition": "With Attack", "attack_type": "Gaussian Noise", "attack_parameter": 0.005, "repeat": 0, "seed": 584824021, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.22484646549248544, "BER": 0.3837890625, "PSNR_attack": 22.977019926988376, "SSIM_attack": 0.3613085526951325}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_YCbCr_Cr.png", "attacked_image": "attacked/4.2.03_logo_YCbCr_Cr_gaussian_0.005.png", "extracted_watermark": "extracted/4.2.03_logo_YCbCr_Cr_gaussian_0.005.png"}}, {"experiment_id": "4.2.03_logo_YCbCr_Cr_saltpepper_0.01", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "YCbCr", "channel": "Cr", "condition": "With Attack", "attack_type": "Salt and Pepper", "attack_parameter": 0.01, "repeat": 0, "seed": 1582810541, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.5317954875699453, "BER": 0.23046875, "PSNR_attack": 25.796126864393386, "SSIM_attack": 0.7360621575967101}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_YCbCr_Cr.png", "attacked_image": "attacked/4.2.03_logo_YCbCr_Cr_saltpepper_0.01.png", "extracted_watermark": "extracted/4.2.03_logo_YCbCr_Cr_saltpepper_0.01.png"}}, {"experiment_id": "4.2.03_logo_YCbCr_Cr_saltpepper_0.03", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "YCbCr", "channel": "Cr", "condition": "With Attack", "attack_type": "Salt and Pepper", "attack_parameter": 0.03, "repeat": 0, "seed": 1463042589, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.10523396119759441, "BER": 0.4443359375, "PSNR_attack": 21.018179379080635, "SSIM_attack": 0.4330068518715984}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_YCbCr_Cr.png", "attacked_image": "attacked/4.2.03_logo_YCbCr_Cr_saltpepper_0.03.png", "extracted_watermark": "extracted/4.2.03_logo_YCbCr_Cr_saltpepper_0.03.png"}}, {"experiment_id": "4.2.03_logo_YCbCr_Cr_jpeg_50", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "YCbCr", "channel": "Cr", "condition": "With Attack", "attack_type": "JPEG Compression", "attack_parameter": 50, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 1.0, "BER": 0.0, "PSNR_attack": 32.9499367401071, "SSIM_attack": 0.7970478551522066}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_YCbCr_Cr.png", "attacked_image": "attacked/4.2.03_logo_YCbCr_Cr_jpeg_50.png", "extracted_watermark": "extracted/4.2.03_logo_YCbCr_Cr_jpeg_50.png"}}, {"experiment_id": "4.2.03_logo_YCbCr_Cr_jpeg_20", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "YCbCr", "channel": "Cr", "condition": "With Attack", "attack_type": "JPEG Compression", "attack_parameter": 20, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.6891141943815886, "BER": 0.1650390625, "PSNR_attack": 31.320375701143647, "SSIM_attack": 0.7070401617335991}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_YCbCr_Cr.png", "attacked_image": "attacked/4.2.03_logo_YCbCr_Cr_jpeg_20.png", "extracted_watermark": "extracted/4.2.03_logo_YCbCr_Cr_jpeg_20.png"}}, {"experiment_id": "4.2.03_logo_YCbCr_Cr_median_3", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "YCbCr", "channel": "Cr", "condition": "With Attack", "attack_type": "Median Filtering", "attack_parameter": 3, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.8576116639082167, "BER": 0.0703125, "PSNR_attack": 32.51477471641195, "SSIM_attack": 0.7554384967004855}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_YCbCr_Cr.png", "attacked_image": "attacked/4.2.03_logo_YCbCr_Cr_median_3.png", "extracted_watermark": "extracted/4.2.03_logo_YCbCr_Cr_median_3.png"}}, {"experiment_id": "4.2.03_logo_YCbCr_Cr_median_5", "host_image": "4.2.03.png", "watermark_image": "logo.png", "color_space": "YCbCr", "channel": "Cr", "condition": "With Attack", "attack_type": "Median Filtering", "attack_parameter": 5, "repeat": null, "seed": null, "qim_delta": 60.0, "status": "success", "metrics": {"PSNR_channel": null, "SSIM_channel": null, "PSNR_rgb": null, "SSIM_rgb": null, "NCC": 0.2391383092291714, "BER": 0.49609375, "PSNR_attack": 31.17307592138443, "SSIM_attack": 0.6720021990979248}, "images": {"original_host": "original/host_4.2.03.png", "original_watermark": "original/watermark_logo_scaled.png", "watermarked_image": "embedding/watermarked_YCbCr_Cr.png", "attacked_image": "attacked/4.2.03_logo_YCbCr_Cr_median_5.png", "extracted_watermark": "extracted/4.2.03_logo_YCbCr_Cr_median_5.png"}}]};
+
         function switchTab(name, button = null) {
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
             document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
@@ -353,30 +343,6 @@
             if (!src) return;
             document.getElementById('modalImg').src = src;
             document.getElementById('imageModal').classList.add('active');
-        }
-
-        function showImageError(img) {
-            const placeholder = document.createElement('div');
-            placeholder.className = 'image-missing';
-            placeholder.textContent = `Gambar tidak tersedia: ${img.getAttribute('src') || img.alt || 'path kosong'}`;
-            img.replaceWith(placeholder);
-        }
-
-        function setComparisonImage(id, path, label) {
-            const img = document.getElementById(id);
-            img.onerror = () => {
-                img.onerror = null;
-                img.alt = `Gambar tidak tersedia: ${path || label}`;
-                img.removeAttribute('src');
-                img.classList.add('image-missing');
-            };
-            img.src = path || '';
-            if (!path) {
-                img.alt = `Gambar tidak tersedia: ${label}`;
-                img.classList.add('image-missing');
-            } else {
-                img.classList.remove('image-missing');
-            }
         }
 
         function closeModal() {
@@ -434,6 +400,24 @@
 
         function renderOriginals() {
             const grid = document.getElementById('originalGrid');
+            const rawLogo = DATA.originals.watermark_logo_raw ? `
+                <div class="card">
+                    <img src="${DATA.originals.watermark_logo_raw}" alt="Logo Asli" onclick="openModal(this.src)">
+                    <div class="card-body">
+                        <div class="card-title">1. Logo Asli (Raw)</div>
+                        <div class="card-meta">Citra Logo Asli sebelum preprocessing</div>
+                        <div class="badge-list"><span class="badge info">Logo Asli</span></div>
+                    </div>
+                </div>` : '';
+            const paddedLogo = DATA.originals.watermark_logo_padded ? `
+                <div class="card">
+                    <img src="${DATA.originals.watermark_logo_padded}" alt="Logo Padded" onclick="openModal(this.src)">
+                    <div class="card-body">
+                        <div class="card-title">2. Logo Alpha + Aspect Padding</div>
+                        <div class="card-meta">Komposit latar putih + padding bujur sangkar</div>
+                        <div class="badge-list"><span class="badge info">Aspect Preserved</span></div>
+                    </div>
+                </div>` : '';
             grid.innerHTML = `
                 <div class="card">
                     <img src="${DATA.originals.host_image}" alt="Host" onclick="openModal(this.src)">
@@ -443,16 +427,17 @@
                         <div class="badge-list"><span class="badge info">Host 4.2.03.png</span></div>
                     </div>
                 </div>
+                ${rawLogo}
+                ${paddedLogo}
                 <div class="card">
                     <img src="${DATA.originals.watermark_original}" alt="Watermark" onclick="openModal(this.src)">
                     <div class="card-body">
-                        <div class="card-title">Original Watermark</div>
-                        <div class="card-meta">Citra Tanda Air (32x32 Biner (0, 1))</div>
-                        <div class="badge-list"><span class="badge info">Logo.png</span></div>
+                        <div class="card-title">3. Watermark Biner (32x32)</div>
+                        <div class="card-meta">Citra Tanda Air Biner {0, 1} siap embed</div>
+                        <div class="badge-list"><span class="badge info">32x32 Otsu</span></div>
                     </div>
                 </div>
             `;
-            grid.querySelectorAll('img').forEach(img => img.onerror = () => showImageError(img));
         }
 
         function renderEmbeddings() {
@@ -475,7 +460,6 @@
                 `;
                 grid.appendChild(card);
             }
-            grid.querySelectorAll('img').forEach(img => img.onerror = () => showImageError(img));
         }
 
         function getFilteredExperiments() {
@@ -494,48 +478,16 @@
             });
         }
 
-        function renderEmpty(grid, message) {
-            grid.innerHTML = '';
-            const state = document.createElement('div');
-            state.className = 'empty-state';
-            state.textContent = message;
-            grid.appendChild(state);
-        }
-
-        function formatTableMetric(value, digits) {
-            return value === null || value === undefined || !Number.isFinite(Number(value))
-                ? 'N/A' : Number(value).toFixed(digits);
-        }
-
-        function renderResultsTable(experiments) {
-            const body = document.getElementById('resultsTableBody');
-            const count = document.getElementById('resultsCount');
-            count.textContent = `Menampilkan ${experiments.length} dari ${DATA.experiments.length} skenario sesuai filter.`;
-            if (!experiments.length) {
-                body.innerHTML = '<tr><td colspan="9">Tidak ada skenario yang cocok dengan filter aktif.</td></tr>';
-                return;
-            }
-            body.innerHTML = experiments.map(exp => {
-                const psnr = exp.metrics.PSNR_channel ?? exp.metrics.PSNR_attack;
-                const ssim = exp.metrics.SSIM_channel ?? exp.metrics.SSIM_attack;
-                return `<tr><td>${exp.experiment_id}</td><td>${exp.color_space}</td><td>${exp.channel}</td><td>${exp.attack_type}</td><td>${exp.attack_parameter ?? 'N/A'}</td><td>${formatTableMetric(psnr, 2)}</td><td>${formatTableMetric(ssim, 4)}</td><td>${formatTableMetric(exp.metrics.NCC, 4)}</td><td>${formatTableMetric(exp.metrics.BER, 4)}</td></tr>`;
-            }).join('');
-        }
-
         function renderAttacked() {
             const grid = document.getElementById('attackedGrid');
             const filtered = getFilteredExperiments();
             grid.innerHTML = '';
-            if (!filtered.some(exp => exp.images.attacked_image)) {
-                renderEmpty(grid, 'Tidak ada gambar hasil serangan yang cocok dengan filter aktif.');
-                return;
-            }
             filtered.forEach(exp => {
                 if (!exp.images.attacked_image) return;
                 const card = document.createElement('div');
                 card.className = 'card';
                 card.innerHTML = `
-                    <img src="${exp.images.attacked_image}" alt="${exp.experiment_id}" onclick="openModal(this.src)" onerror="showImageError(this)">
+                    <img src="${exp.images.attacked_image}" alt="${exp.experiment_id}" onclick="openModal(this.src)">
                     <div class="card-body">
                         <div class="card-title">${exp.attack_type}</div>
                         <div class="card-meta">Param: ${exp.attack_parameter ?? 'N/A'} | Channel: ${exp.channel} (${exp.color_space})</div>
@@ -553,16 +505,12 @@
             const grid = document.getElementById('extractionGrid');
             const filtered = getFilteredExperiments();
             grid.innerHTML = '';
-            if (!filtered.some(exp => exp.images.extracted_watermark)) {
-                renderEmpty(grid, 'Tidak ada gambar hasil ekstraksi yang cocok dengan filter aktif.');
-                return;
-            }
             filtered.forEach(exp => {
                 if (!exp.images.extracted_watermark) return;
                 const card = document.createElement('div');
                 card.className = 'card';
                 card.innerHTML = `
-                    <img src="${exp.images.extracted_watermark}" alt="${exp.experiment_id}" onclick="openModal(this.src)" onerror="showImageError(this)">
+                    <img src="${exp.images.extracted_watermark}" alt="${exp.experiment_id}" onclick="openModal(this.src)">
                     <div class="card-body">
                         <div class="card-title">Ekstraksi: ${exp.channel} - ${exp.attack_type}</div>
                         <div class="card-meta">Param: ${exp.attack_parameter ?? 'N/A'}</div>
@@ -579,31 +527,38 @@
         function showComparison(exp) {
             if (!exp) return;
             document.getElementById('compTitle').textContent = `Perbandingan Visual: ${exp.experiment_id} (${exp.color_space} - ${exp.channel} | ${exp.attack_type} ${exp.attack_parameter ?? ''})`;
-            setComparisonImage('compHost', exp.images.original_host, 'original host');
-            setComparisonImage('compWmOrig', exp.images.original_watermark, 'watermark original');
-            setComparisonImage('compWatermarked', exp.images.watermarked_image, 'watermarked image');
-            setComparisonImage('compAttacked', exp.images.attacked_image, 'attacked image');
-            setComparisonImage('compExtracted', exp.images.extracted_watermark, 'extracted watermark');
+            document.getElementById('compHost').src = exp.images.original_host || '';
+            document.getElementById('compWmOrig').src = exp.images.original_watermark || '';
+            document.getElementById('compWatermarked').src = exp.images.watermarked_image || '';
+            document.getElementById('compAttacked').src = exp.images.attacked_image || '';
+            document.getElementById('compExtracted').src = exp.images.extracted_watermark || '';
 
             const m = exp.metrics;
-            document.querySelectorAll('.comparison-meta').forEach(el => el.remove());
-            const psnr = m.PSNR_channel ?? m.PSNR_attack;
-            const ssim = m.SSIM_channel ?? m.SSIM_attack;
-            const formatMetric = (value, digits) => value === null || value === undefined
-                ? 'N/A' : Number(value).toFixed(digits);
             document.getElementById('compMetrics').innerHTML = `
-                <div class="metric-card"><div class="metric-label">PSNR</div><div class="metric-value">${formatMetric(psnr, 2)}${psnr === null || psnr === undefined ? '' : ' dB'}</div><div class="metric-note">${m.PSNR_channel !== null && m.PSNR_channel !== undefined ? 'Watermarked channel' : 'Attacked image'}</div></div>
-                <div class="metric-card"><div class="metric-label">SSIM</div><div class="metric-value">${formatMetric(ssim, 4)}</div><div class="metric-note">${m.SSIM_channel !== null && m.SSIM_channel !== undefined ? 'Watermarked channel' : 'Attacked image'}</div></div>
-                <div class="metric-card"><div class="metric-label">NCC</div><div class="metric-value">${formatMetric(m.NCC, 4)}</div><div class="metric-note">Korelasi watermark</div></div>
-                <div class="metric-card"><div class="metric-label">BER</div><div class="metric-value">${formatMetric(m.BER, 4)}</div><div class="metric-note">Bit error rate</div></div>
+                <span class="badge info">Color Space: ${exp.color_space}</span>
+                <span class="badge info">Channel: ${exp.channel}</span>
+                <span class="badge warning">Attack: ${exp.attack_type} (${exp.attack_parameter ?? 'None'})</span>
+                <span class="badge success">PSNR: ${m.PSNR_channel ? m.PSNR_channel.toFixed(2) + ' dB' : (m.PSNR_attack ? m.PSNR_attack.toFixed(2) + ' dB' : 'N/A')}</span>
+                <span class="badge success">SSIM: ${m.SSIM_channel ? m.SSIM_channel.toFixed(4) : (m.SSIM_attack ? m.SSIM_attack.toFixed(4) : 'N/A')}</span>
+                <span class="badge ${m.NCC > 0.8 ? 'success' : 'warning'}">NCC: ${m.NCC !== null ? m.NCC.toFixed(4) : 'NaN'}</span>
+                <span class="badge ${m.BER < 0.1 ? 'success' : 'warning'}">BER: ${m.BER !== null ? m.BER.toFixed(4) : 'NaN'}</span>
             `;
-            document.getElementById('compMetrics').insertAdjacentHTML('beforebegin', `
-                <div class="comparison-meta">
-                    <span class="badge info">${exp.color_space}</span>
-                    <span class="badge info">Channel ${exp.channel}</span>
-                    <span class="badge">${exp.attack_type}${exp.attack_parameter === null ? '' : ' · ' + exp.attack_parameter}</span>
-                </div>
-            `);
+        }
+
+        function renderResultsTable(experiments) {
+            const body = document.getElementById('resultsTableBody');
+            const count = document.getElementById('resultsCount');
+            count.textContent = `Menampilkan ${experiments.length} dari ${DATA.experiments.length} skenario sesuai filter.`;
+            if (!experiments.length) {
+                body.innerHTML = '<tr><td colspan="9">Tidak ada skenario yang cocok dengan filter aktif.</td></tr>';
+                return;
+            }
+            const fmt = (value, digits) => value === null || value === undefined || !Number.isFinite(Number(value)) ? 'N/A' : Number(value).toFixed(digits);
+            body.innerHTML = experiments.map(exp => {
+                const psnr = exp.metrics.PSNR_channel ?? exp.metrics.PSNR_attack;
+                const ssim = exp.metrics.SSIM_channel ?? exp.metrics.SSIM_attack;
+                return `<tr><td>${exp.experiment_id}</td><td>${exp.color_space}</td><td>${exp.channel}</td><td>${exp.attack_type}</td><td>${exp.attack_parameter ?? 'N/A'}</td><td>${fmt(psnr, 2)}</td><td>${fmt(ssim, 4)}</td><td>${fmt(exp.metrics.NCC, 4)}</td><td>${fmt(exp.metrics.BER, 4)}</td></tr>`;
+            }).join('');
         }
 
         function onSelectExpId() {
@@ -631,9 +586,8 @@
                 showComparison(filtered[0]);
             } else {
                 document.getElementById('compTitle').textContent = 'Tidak ada eksperimen yang cocok dengan filter aktif.';
-                ['compHost', 'compWmOrig', 'compWatermarked', 'compAttacked', 'compExtracted'].forEach(id => setComparisonImage(id, '', 'tidak ada data yang cocok'));
-                document.getElementById('compMetrics').innerHTML = '<div class="empty-state">Ubah atau reset filter untuk melihat hasil eksperimen.</div>';
-                document.querySelectorAll('.comparison-meta').forEach(el => el.remove());
+                document.getElementById('compMetrics').innerHTML = '<span class="badge warning">Ubah atau reset filter untuk melihat data.</span>';
+                ['compHost', 'compWmOrig', 'compWatermarked', 'compAttacked', 'compExtracted'].forEach(id => document.getElementById(id).removeAttribute('src'));
             }
         }
 

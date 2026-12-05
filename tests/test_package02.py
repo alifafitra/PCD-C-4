@@ -1,25 +1,4 @@
-"""
-test_package02.py - Unit test Package 02 (DWT Haar, DCT, Hybrid DWT-DCT, Statistik).
-
-Menguji:
-    A. DWT Haar (dwt_haar.py)
-    B. DCT Transform (dct_transform.py)
-    C. Selected Coefficients
-    D. Coefficient Replacement
-    E. Hybrid DWT-DCT Pipeline (hybrid_dwt_dct.py)
-    F. Enam Kanal (R, G, B, Y, Cb, Cr)
-    G. Blind Extraction
-    H. Statistics (transform_statistics.py)
-
-Menjalankan:
-    cd d:\\SEMESTER5\\PCD\\PCD-C-4
-    C:\\Users\\ACER\\AppData\\Local\\Programs\\Python\\Python310\\python.exe -m pytest tests/test_package02.py -v
-
-Catatan:
-    * Semua test menggunakan data dummy (array random) — tidak memerlukan dataset nyata.
-    * Data dummy bukan representasi watermarking nyata.
-    * Test koefisien dummy BUKAN simulasi QIM.
-"""
+"""Unit test untuk DWT Haar, DCT, pipeline Hybrid DWT-DCT, dan statistik transformasi."""
 
 from __future__ import annotations
 
@@ -28,12 +7,9 @@ import os
 import numpy as np
 import pytest
 
-# Pastikan root project ada di sys.path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-# ---------------------------------------------------------------------------
-# Import modul Package 02
-# ---------------------------------------------------------------------------
+# Import
 from modules.dwt_haar import (
     validate_dwt_input,
     apply_haar_dwt,
@@ -67,9 +43,7 @@ from modules.transform_statistics import (
 )
 
 
-# ===========================================================================
 # Fixture
-# ===========================================================================
 
 @pytest.fixture
 def channel_1024():
@@ -105,9 +79,7 @@ def dct_blocks_512(ll_512):
     return apply_dct_blocks(ll_512)
 
 
-# ===========================================================================
-# A. Test DWT Haar
-# ===========================================================================
+# Test DWT Haar
 
 class TestDWTHaar:
 
@@ -228,9 +200,7 @@ class TestDWTHaar:
             inverse_haar_dwt((ll, lh, hl, hh))
 
 
-# ===========================================================================
-# B. Test DCT Transform
-# ===========================================================================
+# Test DCT Transform
 
 class TestDCTTransform:
 
@@ -304,9 +274,7 @@ class TestDCTTransform:
         assert len(dct_blocks[0]) == 64
 
 
-# ===========================================================================
-# C. Test Selected Coefficients
-# ===========================================================================
+# Test Selected Coefficients
 
 class TestSelectedCoefficients:
 
@@ -356,9 +324,7 @@ class TestSelectedCoefficients:
             get_selected_coefficients(dct_blocks_512, position=(8, 0))
 
 
-# ===========================================================================
-# D. Test Replacement
-# ===========================================================================
+# Test Replacement
 
 class TestCoeffReplacement:
 
@@ -429,9 +395,7 @@ class TestCoeffReplacement:
         )
 
 
-# ===========================================================================
-# E. Test Hybrid DWT-DCT Pipeline
-# ===========================================================================
+# Test Hybrid DWT-DCT Pipeline
 
 class TestHybridPipeline:
 
@@ -511,9 +475,7 @@ class TestHybridPipeline:
         assert "reconstruction_metrics" in result
 
 
-# ===========================================================================
-# F. Test Enam Kanal
-# ===========================================================================
+# Test Enam Kanal
 
 class TestSixChannels:
     """
@@ -575,9 +537,7 @@ class TestSixChannels:
         )
 
 
-# ===========================================================================
-# G. Test Blind Extraction
-# ===========================================================================
+# Test Blind Extraction
 
 class TestBlindExtraction:
 
@@ -639,9 +599,7 @@ class TestBlindExtraction:
             extract_dct_coefficients(np.ones((64, 64, 3)))
 
 
-# ===========================================================================
-# H. Test Statistik
-# ===========================================================================
+# Test Statistik
 
 class TestStatistics:
 

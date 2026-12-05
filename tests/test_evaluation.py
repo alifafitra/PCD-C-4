@@ -1,16 +1,4 @@
-"""
-test_evaluation.py - Tes untuk modules/evaluation.py (Package 04, Tahap 2).
-
-Menjalankan (dari folder root proyek):
-    python -m pytest tests/test_evaluation.py
-    pytest tests/test_evaluation.py          # juga bisa: root proyek ditambahkan ke sys.path di bawah
-
-Kelompok tes:
-    1. PSNR      2. SSIM      3. NCC      4. BER
-    5. Pembungkus (evaluate_imperceptibility / evaluate_robustness)
-    6. Konsistensi BER dengan Package 03
-    7. Integrasi embed -> extract tanpa serangan pada enam channel (data repo)
-"""
+"""Pengujian unit dan integrasi untuk modules/evaluation.py."""
 import sys
 from pathlib import Path
 
@@ -32,9 +20,7 @@ from modules.evaluation import (  # noqa: E402
 )
 
 
-# ---------------------------------------------------------------------------
-# Data uji sederhana
-# ---------------------------------------------------------------------------
+# Data Uji
 
 def _image(seed=0, shape=(64, 64)):
     """Citra uint8 acak yang dapat diulang."""
@@ -54,9 +40,7 @@ def _flip(wm, n_wrong, seed=1):
     return out.reshape(wm.shape)
 
 
-# ===========================================================================
-# 1. PSNR
-# ===========================================================================
+# PSNR
 
 class TestPSNR:
     def test_identik_inf(self):
@@ -79,7 +63,6 @@ class TestPSNR:
         assert calculate_psnr(_image(0), _image(1)) < 15.0
 
     def test_float64_di_luar_rentang(self):
-        # channel watermarked Package 02 tidak di-clip; data_range tetap 255
         a = np.full((8, 8), 255.0)
         b = a + 1.5
         assert calculate_psnr(a, b) == pytest.approx(10 * np.log10(255 ** 2 / 1.5 ** 2))
@@ -138,9 +121,7 @@ class TestPSNR:
         assert a.dtype == np.uint8 and b.dtype == np.uint8
 
 
-# ===========================================================================
-# 2. SSIM
-# ===========================================================================
+# SSIM
 
 class TestSSIM:
     def test_identik_satu(self):
@@ -215,9 +196,7 @@ class TestSSIM:
         assert a.dtype == np.uint8 and b.dtype == np.uint8
 
 
-# ===========================================================================
-# 3. NCC
-# ===========================================================================
+# NCC
 
 class TestNCC:
     def test_identik_satu(self):
@@ -288,9 +267,7 @@ class TestNCC:
         assert a.dtype == np.uint8 and b.dtype == np.uint8
 
 
-# ===========================================================================
-# 4. BER
-# ===========================================================================
+# BER
 
 class TestBER:
     def test_semua_benar_nol(self):
@@ -363,9 +340,7 @@ class TestBER:
         assert wm.dtype == np.uint8 and ext.dtype == np.float64
 
 
-# ===========================================================================
-# 5. Pembungkus
-# ===========================================================================
+# Pembungkus Evaluasi
 
 class TestWrappers:
     def test_imperceptibility_tanpa_rgb(self):
@@ -422,9 +397,7 @@ class TestWrappers:
             evaluate_robustness(wm, wm[:16, :])
 
 
-# ===========================================================================
-# 6. Konsistensi BER dengan Package 03
-# ===========================================================================
+# Konsistensi BER
 
 class TestKonsistensiPackage03:
     def test_ber_sama_pada_input_valid(self):
@@ -436,7 +409,6 @@ class TestKonsistensiPackage03:
             assert calculate_ber(wm, ext) == pytest.approx(ber03, abs=1e-15)
 
     def test_perbedaan_perilaku_ukuran_berbeda_terdokumentasi(self):
-        # Package 03 dan Package 04 sama-sama menolak shape yang tidak cocok.
         from modules.watermark_statistics import compute_extraction_statistics
         wm = _watermark()
         with pytest.raises(ValueError):
@@ -445,9 +417,7 @@ class TestKonsistensiPackage03:
             calculate_ber(wm, wm[:16, :])
 
 
-# ===========================================================================
-# 7. Integrasi: embed -> extract tanpa serangan, enam channel (dataset repo)
-# ===========================================================================
+# Integrasi Pipeline
 
 @pytest.fixture(scope="module")
 def pipeline():

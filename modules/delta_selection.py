@@ -1,38 +1,4 @@
-"""
-delta_selection.py - Eksperimen pendahuluan pemilihan delta (Δ) QIM, Solusi A "dua gerbang"
-(Package 04).
-
-TUJUAN
-    Memilih satu nilai Δ untuk eksperimen utama dari tiga kandidat
-    (0,5 x, 1 x, 2 x baseline = config.QIM_DELTA), pada SATU host dan SATU watermark.
-
-ATURAN KEPUTUSAN (ditetapkan sebelum melihat hasil)
-    Gerbang 1 - kelayakan (semua harus terpenuhi, pada keenam channel):
-        * BER tanpa serangan = 0, dihitung setelah channel watermarked dibulatkan
-          ke uint8 (seperti citra yang benar-benar disimpan);
-        * PSNR channel terburuk >= PSNR_MINIMAL_DB (default 40 dB);
-        * (opsional) SSIM channel terburuk >= SSIM_MINIMAL (default: tidak dipakai).
-    Gerbang 2 - ketahanan, hanya untuk kandidat yang lolos Gerbang 1:
-        skor = rata-rata dari [BER JPEG 70, BER Gaussian 0,001], masing-masing dirata-
-        ratakan pada keenam channel (Gaussian juga pada JUMLAH_SEED seed).
-        Skor terendah menang. Kandidat yang skornya berselisih <= TOLERANSI_SERI dari
-        yang terbaik dianggap seri, dan di antara yang seri dipilih Δ TERKECIL.
-    Jika tidak ada kandidat yang lolos Gerbang 1, TIDAK ada Δ yang dipilih (tidak
-    dipaksakan).
-
-CATATAN METODOLOGIS
-    * Ambang kualitas (40 dB) adalah konvensi, bukan hasil ukur; nilainya
-      menentukan hasil pemilihan dan perlu disepakati kelompok.
-    * Hasil hanya berlaku untuk host dan watermark yang diuji. Sebut hasilnya
-      "Δ terpilih berdasarkan konfigurasi dan hasil eksperimen ini", bukan Δ optimal.
-    * PSNR dihitung pada channel watermarked float64 (efek embedding murni) terhadap
-      channel asli. PSNR dan SSIM memakai modules.evaluation (Tahap 2).
-    * BER memakai compute_extraction_statistics() milik Package 03.
-
-Menjalankan (dari folder root proyek):
-    python -m modules.delta_selection
-    python -m modules.delta_selection --host 4.2.03.png --watermark logo.png --save
-"""
+"""Eksperimen pendahuluan pemilihan quantization step (Δ) QIM dengan metode dua gerbang."""
 from __future__ import annotations
 
 import argparse
@@ -62,19 +28,16 @@ from modules.qim_embedding import embed_watermark_qim
 from modules.qim_extraction import extract_watermark_qim
 from modules.watermark_statistics import compute_extraction_statistics
 
-# ---------------------------------------------------------------------------
-# Parameter eksperimen (satu tempat; ubah di sini bila kelompok menyepakati nilai lain)
-# ---------------------------------------------------------------------------
-FAKTOR_KANDIDAT: Sequence[float] = (0.5, 1.0, 2.0)   # x config.QIM_DELTA
-PSNR_MINIMAL_DB: float = 40.0                          # ambang Gerbang 1 (konvensi)
-SSIM_MINIMAL: Optional[float] = None                   # None = SSIM hanya dilaporkan
-JPEG_QUALITY: int = 70                                 # serangan ringan 1
-GAUSSIAN_VARIANCE: float = 0.001                       # serangan ringan 2 (skala [0,1])
-JUMLAH_SEED: int = 10                                  # ulangan untuk Gaussian
-SEED_AWAL: int = 0                                     # seed ke-k = SEED_AWAL + k
-TOLERANSI_SERI: float = 0.02                           # selisih skor yang dianggap seri
+# Konfigurasi Eksperimen
+FAKTOR_KANDIDAT: Sequence[float] = (0.5, 1.0, 2.0)
+PSNR_MINIMAL_DB: float = 40.0
+SSIM_MINIMAL: Optional[float] = None
+JPEG_QUALITY: int = 70
+GAUSSIAN_VARIANCE: float = 0.001
+JUMLAH_SEED: int = 10
+SEED_AWAL: int = 0
+TOLERANSI_SERI: float = 0.02
 
-# Nama kunci pada ringkasan per kandidat (dipakai pilih_delta dan tes)
 KUNCI_DELTA = "delta"
 KUNCI_PSNR = "psnr_terburuk"
 KUNCI_SSIM = "ssim_terburuk"
@@ -82,29 +45,19 @@ KUNCI_BER0 = "ber_tanpa_serangan_maks"
 KUNCI_SKOR = "skor_serangan"
 
 
-# ===========================================================================
-# Fungsi bantu metrik
-# ===========================================================================
-
-# PSNR dan SSIM memakai modules.evaluation (calculate_psnr, calculate_ssim).
-
+# Utilitas Metrik
 def _ber(watermark_original: np.ndarray, watermark_recovered: np.ndarray) -> float:
-    """BER dari Package 03 (compute_extraction_statistics)."""
     stats = compute_extraction_statistics(watermark_recovered, watermark_original)
     return float(stats["ber"])
 
 
 def _extract(channel: np.ndarray, delta: float, shape) -> np.ndarray:
-    """Extraction Package 02-03: channel 2D -> watermark biner."""
     coefficients = extract_dct_coefficients(channel)
     recovered, _ = extract_watermark_qim(coefficients, shape, delta)
     return recovered
 
 
-# ===========================================================================
-# Evaluasi satu kandidat
-# ===========================================================================
-
+# Evaluasi Kandidat
 def evaluate_candidate(
     channels: Dict[str, np.ndarray],
     watermark: np.ndarray,
@@ -114,26 +67,13 @@ def evaluate_candidate(
     n_seeds: int = JUMLAH_SEED,
     seed_start: int = SEED_AWAL,
 ) -> List[Dict]:
-    """
-    Menjalankan embedding Δ=`delta` pada keenam channel lalu mengukur kualitas dan
-    ketahanan ringan. Satu baris hasil per channel.
-
-    Alur per channel (memakai fungsi Package 02-03 apa adanya):
-        prepare_embedding_coefficients -> embed_watermark_qim ->
-        reconstruct_from_embedding_coefficients -> bulatkan ke uint8 ->
-        (a) extraction tanpa serangan, (b) JPEG, (c) Gaussian (n_seeds seed).
-    Seed yang sama dipakai untuk semua channel agar perbandingan berpasangan.
-
-    Returns:
-        List[dict] dengan kunci: delta, channel, psnr, ssim, ber_tanpa_serangan,
-        ber_jpeg, ber_gaussian.
-    """
+    """Mengukur kualitas imperceptibility dan ketahanan ringan pada enam channel untuk satu nilai delta."""
     shape = tuple(watermark.shape)
     rows: List[Dict] = []
     for name, original in channels.items():
         coefficients, context = prepare_embedding_coefficients(original)
         modified, _ = embed_watermark_qim(coefficients, watermark, delta)
-        watermarked = reconstruct_from_embedding_coefficients(context, modified)  # float64
+        watermarked = reconstruct_from_embedding_coefficients(context, modified)
         base = np.clip(np.rint(watermarked), 0, 255).astype(np.uint8)
 
         ber_gaussian = float(np.mean([
@@ -155,7 +95,6 @@ def evaluate_candidate(
 
 
 def summarize_candidate(rows: List[Dict]) -> Dict:
-    """Meringkas baris per-channel milik satu kandidat menjadi satu dict ringkasan."""
     ber_jpeg = float(np.mean([r["ber_jpeg"] for r in rows]))
     ber_gauss = float(np.mean([r["ber_gaussian"] for r in rows]))
     return {
@@ -169,30 +108,14 @@ def summarize_candidate(rows: List[Dict]) -> Dict:
     }
 
 
-# ===========================================================================
-# Aturan keputusan (fungsi murni, mudah diuji)
-# ===========================================================================
-
+# Seleksi Delta
 def pilih_delta(
     ringkasan: List[Dict],
     psnr_minimal: float = PSNR_MINIMAL_DB,
     ssim_minimal: Optional[float] = SSIM_MINIMAL,
     toleransi_seri: float = TOLERANSI_SERI,
 ) -> Dict:
-    """
-    Menerapkan Gerbang 1 dan Gerbang 2 pada ringkasan kandidat.
-
-    Args:
-        ringkasan     : list dict per kandidat, minimal berisi kunci KUNCI_DELTA,
-                        KUNCI_PSNR, KUNCI_SSIM, KUNCI_BER0, KUNCI_SKOR.
-        psnr_minimal  : ambang PSNR channel terburuk (dB).
-        ssim_minimal  : ambang SSIM channel terburuk, atau None (tidak dipakai).
-        toleransi_seri: selisih skor dari yang terbaik yang masih dianggap seri.
-
-    Returns:
-        dict: {"terpilih": Δ atau None, "rincian": [dict per kandidat berisi
-        'lolos_gerbang1', 'alasan_gugur', 'seri_terbaik'], "catatan": str}
-    """
+    """Menerapkan Gerbang 1 (kelayakan BER & PSNR) dan Gerbang 2 (skor ketahanan terendah)."""
     if not ringkasan:
         raise ValueError("ringkasan kandidat kosong")
 
@@ -223,29 +146,14 @@ def pilih_delta(
     return {"terpilih": float(terpilih), "rincian": rincian, "catatan": catatan}
 
 
-# ===========================================================================
 # Orkestrasi
-# ===========================================================================
-
 def run_delta_selection(
     host_name: Optional[str] = None,
     watermark_name: Optional[str] = None,
     factors: Sequence[float] = FAKTOR_KANDIDAT,
     base_delta: Optional[float] = None,
 ) -> Dict:
-    """
-    Menjalankan seluruh eksperimen pemilihan Δ pada satu host dan satu watermark.
-
-    Args:
-        host_name     : nama file di dataset/host/ (None = citra pertama).
-        watermark_name: nama file di dataset/watermark/ (None = citra pertama).
-        factors       : pengali baseline untuk kandidat (default 0,5; 1; 2).
-        base_delta    : baseline Δ (None = config.QIM_DELTA).
-
-    Returns:
-        dict berisi: host, watermark, baseline, kandidat (list Δ), baris_channel,
-        ringkasan, keputusan (hasil pilih_delta).
-    """
+    """Menjalankan eksperimen pemilihan Δ pada satu host dan satu watermark."""
     hosts = list_host_images()
     watermarks = list_watermark_images()
     if host_name is None:
@@ -281,7 +189,6 @@ def run_delta_selection(
 
 
 def print_report(result: Dict) -> None:
-    """Mencetak tabel ringkasan dan keputusan ke layar."""
     print(f"Host: {result['host']} | Watermark: {result['watermark']} | "
           f"baseline Δ = {result['baseline']:g}")
     print(f"Aturan: Gerbang 1 = BER tanpa serangan 0 & PSNR terburuk >= {PSNR_MINIMAL_DB:g} dB; "
@@ -307,7 +214,6 @@ def print_report(result: Dict) -> None:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    """Titik masuk command line."""
     parser = argparse.ArgumentParser(description="Pemilihan Δ QIM dengan Solusi A (dua gerbang).")
     parser.add_argument("--host", default=None, help="nama file host di dataset/host/")
     parser.add_argument("--watermark", default=None, help="nama file watermark di dataset/watermark/")

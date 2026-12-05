@@ -1,6 +1,4 @@
-"""
-test_visual_manager.py - Unit tests untuk modules/visual_manager.py.
-"""
+"""Unit test untuk modules/visual_manager.py."""
 import json
 from pathlib import Path
 

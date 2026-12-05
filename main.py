@@ -1,19 +1,4 @@
-"""
-main.py - Titik masuk utama integrasi dan eksekusi penelitian (PCD-C-4).
-
-Menjalankan seluruh pipeline watermarking end-to-end:
-1. Pengecekan dataset host & watermark.
-2. Embedding Hybrid DWT-DCT + QIM pada 6 channel (R, G, B, Y, Cb, Cr).
-3. Simulasi serangan (Gaussian Noise, Salt & Pepper, JPEG, Median Filtering).
-4. Evaluasi imperceptibility (PSNR, SSIM) & robustness (NCC, BER).
-5. Penyimpanan otomatis gambar visual tiap tahapan (Original, Embedding, Attacked, Extraction).
-6. Pembuatan laporan CSV, visualisasi grafik PNG, dan ringkasan teks.
-7. Pembuatan antarmuka visualisasi interaktif (Standalone HTML).
-
-Penggunaan:
-    python main.py                # eksperimen default (54 baris) + simpan visual
-    python main.py --repeats 1    # 1 ulangan per kondisi (54 baris) + simpan visual
-"""
+"""Titik masuk utama pipeline watermarking hybrid DWT-DCT (RGB vs YCbCr)."""
 from __future__ import annotations
 
 import argparse

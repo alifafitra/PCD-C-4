@@ -1,13 +1,4 @@
-"""
-test_delta_selection.py - Tes modules/delta_selection.py (Solusi A: dua gerbang).
-
-Menjalankan (dari folder root proyek):
-    python -m pytest tests/test_delta_selection.py -v
-
-Aturan keputusan (pilih_delta) diuji dengan angka sintetis agar hasilnya bisa
-dihitung manual. Satu tes di akhir menjalankan alur lengkap pada dataset (dilewati
-bila dataset tidak ada) dan hanya memeriksa struktur hasil, bukan nilai Δ terpilih.
-"""
+"""Pengujian untuk modules/delta_selection.py."""
 import sys
 from pathlib import Path
 

@@ -1,11 +1,4 @@
-"""
-image_statistics.py - Statistik dasar citra input (Anggota 1).
-
-Definisi:
-    * min, max, mean : atas seluruh nilai piksel (untuk citra 3 channel = semua channel digabung).
-    * std, variance  : STANDAR DEVIASI/VARIANSI POPULASI (ddof=0), float64.
-    * num_pixels     : H x W (jumlah posisi piksel), num_values : jumlah seluruh elemen array.
-"""
+"""Perhitungan statistik dasar citra host dan watermark biner serta ekspor ke CSV."""
 import csv
 from pathlib import Path
 from typing import Dict, List, Optional, Union
@@ -80,7 +73,7 @@ def compute_watermark_statistics(wm: np.ndarray) -> Dict:
     }
 
 
-# ----------------------------------------------------------------------- CSV
+# CSV
 _YCBCR_COMPONENTS = {"YCbCr", "Y", "Cb", "Cr"}
 
 

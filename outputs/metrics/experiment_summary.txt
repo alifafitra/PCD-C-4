@@ -1,7 +1,7 @@
 ==============================================================================
 RINGKASAN HASIL EKSPERIMEN - WATERMARKING HYBRID DWT-DCT (RGB vs YCbCr)
 ==============================================================================
-Dibuat otomatis oleh report_generator.py pada 2026-11-27 23:00:51.
+Dibuat otomatis oleh report_generator.py pada 2026-12-05 21:01:56.
 Ringkasan ini DESKRIPTIF dan hanya bersumber dari data eksperimen; tidak menggantikan
 analisis ilmiah peneliti dan tidak memuat uji signifikansi statistik.
 

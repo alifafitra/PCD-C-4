@@ -1,33 +1,4 @@
-"""
-dct_transform.py - DCT 2D berbasis blok 8×8 pada sub-band LL (Package 02).
-
-Tanggung jawab modul:
-    * Membagi matriks LL menjadi blok 8×8 non-overlapping.
-    * DCT Type-II, normalisasi ortho, 2D pada setiap blok.
-    * Inverse DCT (IDCT) per blok dan rekonstruksi matriks.
-    * Pengambilan satu koefisien per blok pada posisi (row, col) yang dikonfigurasi.
-    * Penggantian koefisien pada blok-blok terpilih (untuk proses embedding).
-
-Matematika DCT-II ortho (1D, N poin):
-    X[k] = s[k] * Σ_{n=0}^{N-1} x[n] * cos(π(2n+1)k / (2N))
-    s[0] = √(1/N),  s[k>0] = √(2/N)
-
-    Untuk 2D blok: DCT-2D = DCT-1D baris × DCT-1D kolom (separable).
-
-Implementasi: scipy.fft.dctn / idctn dengan type=2, norm='ortho'.
-
-Posisi koefisien default: (2, 3) — frekuensi menengah-rendah.
-    * Bukan DC (0,0) karena modifikasi DC akan terlihat secara visual.
-    * Frekuensi (2,3) cukup robust terhadap kompresi JPEG ringan.
-
-Dependencies:
-    numpy, scipy (scipy.fft.dctn, scipy.fft.idctn)
-
-Kompatibilitas:
-    * Input matriks harus 2D float64.
-    * Dimensi harus habis dibagi block_size (tidak ada padding otomatis).
-    * Output dct_blocks berformat list of list (grid_rows × grid_cols × ndarray 8×8).
-"""
+"""Transformasi DCT-II 2D ortho berbasis blok 8x8 serta ekstraksi/penggantian koefisien."""
 
 from __future__ import annotations
 
@@ -39,52 +10,19 @@ from scipy.fft import dctn, idctn
 
 logger = logging.getLogger(__name__)
 
-# ---------------------------------------------------------------------------
-# Konstanta default
-# ---------------------------------------------------------------------------
+# Konfigurasi Default
 DEFAULT_BLOCK_SIZE: int = 8
 DEFAULT_COEFF_POSITION: Tuple[int, int] = (2, 3)
 DCT_TYPE: int = 2
 DCT_NORM: str = "ortho"
 
 
-# ===========================================================================
-# A. Pembagian Matriks Menjadi Blok
-# ===========================================================================
-
+# Pembagian Blok
 def divide_into_blocks(
     image: np.ndarray,
     block_size: int = DEFAULT_BLOCK_SIZE,
 ) -> List[List[np.ndarray]]:
-    """
-    Membagi matriks 2D menjadi blok-blok non-overlapping berukuran block_size×block_size.
-
-    Format output:
-        List[List[ndarray]] berukuran (grid_H, grid_W).
-        dct_blocks[i][j] = blok baris ke-i, kolom ke-j, shape (block_size, block_size).
-
-        Urutan blok:
-            i=0,j=0  i=0,j=1  ...  i=0,j=(grid_W-1)   ← baris atas (raster)
-            i=1,j=0  ...
-            ...
-            i=(grid_H-1),j=(grid_W-1)                  ← blok kanan bawah
-
-        Untuk LL 512×512, block_size=8:
-            grid_H = grid_W = 64
-            Total blok = 64 × 64 = 4.096
-            Urutan raster: blok ke-k = baris k//64, kolom k%64.
-
-    Args:
-        image     : matriks 2D float64, shape (H, W).
-        block_size: ukuran blok persegi (default 8).
-
-    Returns:
-        List[List[ndarray]], shape (grid_H, grid_W), setiap elemen (block_size, block_size) float64.
-
-    Raises:
-        TypeError : image bukan ndarray 2D.
-        ValueError: dimensi tidak habis dibagi block_size.
-    """
+    """Membagi matriks 2D menjadi grid blok non-overlapping berukuran block_size x block_size."""
     if not isinstance(image, np.ndarray) or image.ndim != 2:
         raise TypeError(
             f"divide_into_blocks membutuhkan ndarray 2D, diterima shape "
@@ -125,33 +63,12 @@ def divide_into_blocks(
     return blocks
 
 
-# ===========================================================================
-# B. DCT 2D Satu Blok
-# ===========================================================================
-
+# DCT & IDCT Per Blok
 def apply_dct(
     block: np.ndarray,
     norm: str = DCT_NORM,
     block_size: int = DEFAULT_BLOCK_SIZE,
 ) -> np.ndarray:
-    """
-    Melakukan DCT Type-II 2D pada satu blok.
-
-    Gunakan scipy.fft.dctn dengan type=2 (DCT-II) dan norm='ortho'.
-    dctn(x, type=2, norm='ortho', axes=[0,1]) adalah DCT 2D separable:
-        Y = DCT_col( DCT_row(X) )
-
-    Args:
-        block     : blok 2D float64, shape (block_size, block_size).
-        norm      : normalisasi DCT (default 'ortho').
-        block_size: ukuran blok yang diharapkan (untuk validasi).
-
-    Returns:
-        Blok koefisien DCT, shape (block_size, block_size) float64.
-
-    Raises:
-        ValueError: dimensi blok tidak sesuai.
-    """
     if not isinstance(block, np.ndarray) or block.ndim != 2:
         raise ValueError(
             f"apply_dct membutuhkan ndarray 2D, diterima shape "
@@ -162,31 +79,13 @@ def apply_dct(
             f"Ukuran blok harus ({block_size}, {block_size}), "
             f"diterima {block.shape}."
         )
-    # DCT 2D: type=2, norm='ortho', axes=(0,1)
     return dctn(block.astype(np.float64), type=DCT_TYPE, norm=norm, axes=(0, 1))
 
-
-# ===========================================================================
-# C. Inverse DCT 2D Satu Blok
-# ===========================================================================
 
 def inverse_dct(
     coefficients: np.ndarray,
     norm: str = DCT_NORM,
 ) -> np.ndarray:
-    """
-    Melakukan inverse DCT Type-II 2D (IDCT-II) pada satu blok koefisien.
-
-    IDCT-II ortho adalah kebalikan matematis DCT-II ortho:
-        IDCT( DCT(x) ) ≈ x  (dengan error numerik ≈ 1e-14)
-
-    Args:
-        coefficients: blok koefisien DCT 2D, shape (block_size, block_size).
-        norm        : normalisasi (default 'ortho').
-
-    Returns:
-        Blok citra hasil rekonstruksi, shape sama, float64.
-    """
     if not isinstance(coefficients, np.ndarray) or coefficients.ndim != 2:
         raise ValueError(
             f"inverse_dct membutuhkan ndarray 2D, diterima "
@@ -200,33 +99,12 @@ def inverse_dct(
     )
 
 
-# ===========================================================================
-# D. DCT Seluruh Blok (Forward)
-# ===========================================================================
-
+# DCT & IDCT Seluruh Blok
 def apply_dct_blocks(
     image: np.ndarray,
     block_size: int = DEFAULT_BLOCK_SIZE,
     norm: str = DCT_NORM,
 ) -> List[List[np.ndarray]]:
-    """
-    Membagi matriks menjadi blok lalu melakukan DCT pada setiap blok.
-
-    Urutan blok dipertahankan: grid raster (baris atas → bawah, kiri → kanan).
-
-    Args:
-        image     : matriks 2D float64, shape (H, W). Harus habis dibagi block_size.
-        block_size: ukuran blok (default 8).
-        norm      : normalisasi DCT (default 'ortho').
-
-    Returns:
-        List[List[ndarray]] (grid_H, grid_W), setiap elemen koefisien DCT
-        (block_size, block_size) float64.
-        Contoh akses: dct_blocks[i][j] = koefisien blok baris i, kolom j.
-
-    Raises:
-        TypeError / ValueError: lihat divide_into_blocks.
-    """
     spatial_blocks = divide_into_blocks(image, block_size=block_size)
     grid_h = len(spatial_blocks)
     grid_w = len(spatial_blocks[0]) if grid_h > 0 else 0
@@ -245,34 +123,16 @@ def apply_dct_blocks(
     return dct_blocks
 
 
-# ===========================================================================
-# E. Inverse DCT Seluruh Blok → Rekonstruksi Matriks
-# ===========================================================================
-
 def inverse_dct_blocks(
     dct_blocks: List[List[np.ndarray]],
     norm: str = DCT_NORM,
 ) -> np.ndarray:
-    """
-    Melakukan inverse DCT pada setiap blok lalu merakitnya kembali menjadi matriks.
-
-    Args:
-        dct_blocks: List[List[ndarray]] (grid_H, grid_W), koefisien DCT per blok.
-        norm      : normalisasi (default 'ortho').
-
-    Returns:
-        Matriks 2D float64 hasil rekonstruksi, shape (H, W) =
-        (grid_H × block_size, grid_W × block_size).
-
-    Raises:
-        ValueError: grid kosong atau blok memiliki dimensi tidak konsisten.
-    """
     if not dct_blocks or not dct_blocks[0]:
         raise ValueError("dct_blocks kosong.")
 
     grid_h = len(dct_blocks)
     grid_w = len(dct_blocks[0])
-    block_size = dct_blocks[0][0].shape[0]  # asumsi blok persegi
+    block_size = dct_blocks[0][0].shape[0]
 
     h_out = grid_h * block_size
     w_out = grid_w * block_size
@@ -288,34 +148,12 @@ def inverse_dct_blocks(
     return reconstructed
 
 
-# ===========================================================================
-# F. Pengambilan Koefisien Terpilih
-# ===========================================================================
-
+# Seleksi & Penggantian Koefisien
 def get_selected_coefficients(
     dct_blocks: List[List[np.ndarray]],
     position: Tuple[int, int] = DEFAULT_COEFF_POSITION,
 ) -> np.ndarray:
-    """
-    Mengambil satu koefisien DCT pada posisi (row, col) dari setiap blok.
-
-    Posisi default: (2, 3) — frekuensi menengah-rendah, bukan DC.
-    Posisi ini harus KONSISTEN antara embedding dan extraction.
-
-    Args:
-        dct_blocks: List[List[ndarray]] (grid_H, grid_W).
-        position  : (row, col) posisi koefisien dalam blok 8×8.
-
-    Returns:
-        ndarray shape (grid_H, grid_W) float64.
-        Contoh untuk LL 512×512: shape (64, 64) → 4.096 koefisien.
-        Untuk 1.024 blok embedding (blok 0..1023 raster):
-            koefisien embedding = hasil[:32, :32] jika menggunakan blok pertama 32×32.
-
-    Raises:
-        IndexError: posisi di luar ukuran blok.
-        ValueError: dct_blocks kosong.
-    """
+    """Mengambil koefisien DCT pada posisi (row, col) dari setiap blok."""
     if not dct_blocks or not dct_blocks[0]:
         raise ValueError("dct_blocks kosong.")
 
@@ -341,43 +179,13 @@ def get_selected_coefficients(
     return selected
 
 
-# ===========================================================================
-# G. Penggantian Koefisien Terpilih
-# ===========================================================================
-
 def replace_selected_coefficients(
     dct_blocks: List[List[np.ndarray]],
     modified_coefficients: np.ndarray,
     block_indices: List[Tuple[int, int]],
     position: Tuple[int, int] = DEFAULT_COEFF_POSITION,
 ) -> List[List[np.ndarray]]:
-    """
-    Mengganti koefisien DCT pada posisi tertentu di blok-blok terpilih.
-
-    Hanya koefisien pada (row, col) = position di blok-blok yang ada dalam
-    block_indices yang dimodifikasi. Semua koefisien lain TIDAK berubah.
-
-    Proses ini BUKAN implementasi QIM. Fungsi ini hanya menerima koefisien
-    yang sudah dimodifikasi oleh package QIM (anggota tim lain) dan
-    memasukkannya kembali ke struktur dct_blocks.
-
-    Args:
-        dct_blocks           : List[List[ndarray]] (grid_H, grid_W) — TIDAK dimodifikasi in-place;
-                               fungsi mengembalikan salinan baru.
-        modified_coefficients: ndarray 1D (n_embedding,) atau 2D (wm_H, wm_W),
-                               berisi koefisien baru. Jumlah elemen harus == len(block_indices).
-        block_indices        : list of (gi, gj) — indeks grid blok yang akan dimodifikasi.
-                               Jumlah harus == jumlah elemen modified_coefficients.
-        position             : (row, col) posisi koefisien dalam blok (default (2,3)).
-
-    Returns:
-        List[List[ndarray]] baru (deep copy) dengan koefisien yang sudah diganti.
-        Blok yang tidak ada dalam block_indices tetap IDENTIK dengan aslinya.
-
-    Raises:
-        ValueError: jumlah modified_coefficients ≠ len(block_indices).
-        IndexError: (gi, gj) di block_indices di luar grid.
-    """
+    """Mengembalikan salinan dct_blocks dengan koefisien pada block_indices dan position diganti."""
     if not dct_blocks or not dct_blocks[0]:
         raise ValueError("dct_blocks kosong.")
 
@@ -391,7 +199,6 @@ def replace_selected_coefficients(
             f"Posisi {position} di luar ukuran blok {block_size}×{block_size}."
         )
 
-    # Flatten modified_coefficients → 1D
     mod_flat = np.asarray(modified_coefficients, dtype=np.float64).ravel()
     n_mod = len(mod_flat)
     n_idx = len(block_indices)
@@ -402,7 +209,6 @@ def replace_selected_coefficients(
             f"jumlah block_indices ({n_idx})."
         )
 
-    # Deep copy seluruh struktur agar aslinya tidak berubah
     new_blocks: List[List[np.ndarray]] = [
         [dct_blocks[gi][gj].copy() for gj in range(grid_w)]
         for gi in range(grid_h)

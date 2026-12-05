@@ -1,13 +1,4 @@
-"""
-test_attack_simulation.py - Tes mandiri modules/attack_simulation.py (Package 04, Tahap 1).
-
-Menjalankan (dari folder root proyek):
-    python -m pytest tests/test_attack_simulation.py -v
-
-Kebanyakan tes memakai citra sintetis kecil (tanpa dataset). Satu kelompok tes di
-bagian akhir memakai host di dataset/ untuk memeriksa kecocokan dengan Package 02-03
-(otomatis dilewati bila dataset tidak ada).
-"""
+"""Pengujian unit dan integrasi untuk modules/attack_simulation.py."""
 import sys
 from pathlib import Path
 
@@ -52,9 +43,7 @@ def _psnr(a, b):
     return np.inf if mse == 0 else 10 * np.log10(255.0 ** 2 / mse)
 
 
-# ---------------------------------------------------------------------------
-# 1. Dasar: berjalan, dtype, shape, rentang
-# ---------------------------------------------------------------------------
+# Dasar
 @pytest.mark.parametrize("nama", SERANGAN)
 def test_berjalan_dtype_shape_rentang(nama, textured):
     hasil = SERANGAN[nama](textured)
@@ -66,7 +55,6 @@ def test_berjalan_dtype_shape_rentang(nama, textured):
 
 @pytest.mark.parametrize("nama", SERANGAN)
 def test_menerima_float64_di_luar_rentang(nama, textured):
-    """Channel float64 hasil rekonstruksi Package 02 tidak di-clip: harus tetap diterima."""
     channel = textured.astype(np.float64) + 0.4
     channel[0, 0] = -2.5
     channel[1, 1] = 258.0
@@ -97,9 +85,7 @@ def test_hasil_bukan_view_dari_input(nama, textured):
     assert not np.shares_memory(hasil, textured)
 
 
-# ---------------------------------------------------------------------------
-# 2. Gaussian noise
-# ---------------------------------------------------------------------------
+# Gaussian Noise
 @pytest.mark.parametrize("variance", [0.001, 0.005, 0.01, 0.02])
 def test_gaussian_std_sesuai_skala_255(flat, variance):
     """variance (skala 0-1) harus menjadi sigma = sqrt(variance)*255 pada skala piksel."""
@@ -130,9 +116,7 @@ def test_gaussian_seed_reprodusibel(textured):
     assert not np.array_equal(a, c)
 
 
-# ---------------------------------------------------------------------------
-# 3. Salt and pepper
-# ---------------------------------------------------------------------------
+# Salt and Pepper
 @pytest.mark.parametrize("amount", [0.01, 0.03, 0.05, 0.10])
 def test_salt_pepper_jumlah_piksel_tepat(flat, amount):
     hasil = salt_and_pepper(flat, amount=amount, salt_vs_pepper=0.5, seed=0)
@@ -161,9 +145,7 @@ def test_salt_pepper_seed_reprodusibel(textured):
     assert np.array_equal(a, b) and not np.array_equal(a, c)
 
 
-# ---------------------------------------------------------------------------
-# 4. JPEG
-# ---------------------------------------------------------------------------
+# JPEG
 def test_jpeg_makin_rendah_kualitas_makin_besar_distorsi(textured):
     psnr = [_psnr(textured, jpeg_compression(textured, q)) for q in (90, 70, 50, 30)]
     assert psnr == sorted(psnr, reverse=True) and len(set(psnr)) == 4
@@ -179,9 +161,7 @@ def test_jpeg_menerima_integer_numpy(textured):
     )
 
 
-# ---------------------------------------------------------------------------
-# 5. Median
-# ---------------------------------------------------------------------------
+# Median
 def test_median_makin_besar_kernel_makin_besar_perubahan(textured):
     mae = [
         np.mean(np.abs(median_filtering(textured, k).astype(float) - textured))
@@ -212,9 +192,7 @@ def test_median_menerima_integer_numpy(textured):
     assert np.array_equal(median_filtering(textured, np.int32(3)), median_filtering(textured, 3))
 
 
-# ---------------------------------------------------------------------------
-# 6. Validasi input
-# ---------------------------------------------------------------------------
+# Validasi Input
 @pytest.mark.parametrize("nama", SERANGAN)
 def test_input_tidak_valid(nama):
     f = SERANGAN[nama]
@@ -237,9 +215,7 @@ def test_input_tidak_valid(nama):
         f(bad)                                                 # Inf
 
 
-# ---------------------------------------------------------------------------
-# 7. Validasi parameter
-# ---------------------------------------------------------------------------
+# Validasi Parameter
 @pytest.mark.parametrize("variance", [0, -0.1, float("nan"), float("inf")])
 def test_gaussian_variance_tidak_valid(textured, variance):
     with pytest.raises(ValueError):
@@ -305,9 +281,7 @@ def test_seed_tidak_valid(textured):
         salt_and_pepper(textured, seed=1.5)
 
 
-# ---------------------------------------------------------------------------
-# 8. Kecocokan dengan Package 02-03 (memakai dataset; dilewati bila tidak ada)
-# ---------------------------------------------------------------------------
+# Integrasi Dataset
 @pytest.fixture(scope="module")
 def channel_watermarked():
     """Channel R watermarked (float64, belum dibulatkan) + parameter untuk extraction."""

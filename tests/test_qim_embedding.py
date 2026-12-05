@@ -1,12 +1,4 @@
-"""
-test_qim_embedding.py - Unit test untuk modules/qim_embedding.py (Package 03).
-
-Test ini bersifat terisolasi — menggunakan array koefisien dummy untuk menguji
-logika QIM secara murni, TANPA memanggil pipeline DWT-DCT yang sebenarnya.
-
-Namun, pada test integrasi (test_integration_*) digunakan array yang bentuknya
-sesuai kontrak hybrid_dwt_dct.py: shape (32, 32) float64.
-"""
+"""Unit test untuk modules/qim_embedding.py."""
 
 import numpy as np
 import pytest
@@ -18,9 +10,7 @@ from modules.qim_embedding import (
 )
 
 
-# ===========================================================================
 # Fixture
-# ===========================================================================
 
 @pytest.fixture
 def sample_coefficients() -> np.ndarray:
@@ -50,9 +40,7 @@ def all_one_watermark() -> np.ndarray:
     return np.ones((32, 32), dtype=np.uint8)
 
 
-# ===========================================================================
-# A. Test Dasar Embedding
-# ===========================================================================
+# Test Dasar Embedding
 
 class TestEmbedWatermarkQimBasic:
 
@@ -107,9 +95,7 @@ class TestEmbedWatermarkQimBasic:
         assert info["delta"] == pytest.approx(custom_delta)
 
 
-# ===========================================================================
-# B. Test Validitas QIM — Properti Matematis
-# ===========================================================================
+# Test Properti Matematis QIM
 
 class TestQimMathematicalProperties:
 
@@ -159,9 +145,7 @@ class TestQimMathematicalProperties:
         assert np.all(np.isfinite(modified))
 
 
-# ===========================================================================
-# C. Test Validasi Input
-# ===========================================================================
+# Test Validasi Input
 
 class TestEmbedWatermarkQimValidation:
 
@@ -243,9 +227,7 @@ class TestEmbedWatermarkQimValidation:
             embed_watermark_qim(bad_coeffs, sample_watermark)
 
 
-# ===========================================================================
-# D. Test to_binary_watermark
-# ===========================================================================
+# Test to_binary_watermark
 
 class TestToBinaryWatermark:
 

@@ -1,25 +1,6 @@
 """
-color_conversion.py - Ruang warna RGB dan YCbCr + pemisahan 6 channel (Anggota 1).
-
-METODE KONVERSI : ITU-R BT.601, full-range (varian JPEG/JFIF), diimplementasikan
-                  langsung dengan NumPy - TIDAK memakai cv2.cvtColor, karena
-                  OpenCV menghasilkan urutan Y, Cr, Cb (YCrCb) dan membulatkan ke uint8.
-
-    Y  =        0.299    R + 0.587    G + 0.114    B
-    Cb = 128 -  0.168736 R - 0.331264 G + 0.5      B
-    Cr = 128 +  0.5      R - 0.418688 G - 0.081312 B
-
-    Inversnya dihitung dari invers matriks maju (np.linalg.inv), sehingga
-    round-trip RGB -> YCbCr -> RGB akurat hingga ~1e-12 pada float64.
-
-TIPE DATA & RENTANG
-    RGB   : uint8 (atau float) dengan rentang [0, 255]; urutan channel R, G, B.
-    YCbCr : float64, TIDAK dibulatkan / di-clip. Y in [0, 255]; Cb, Cr in [0.5, 255.5]
-            (batas 255.5 dan 0.5 adalah sifat matematis rumus full-range ini).
-    Urutan channel YCbCr di seluruh proyek: indeks 0 = Y, 1 = Cb, 2 = Cr.
-
-Hasil embedding dapat keluar dari rentang; karena itu ycbcr_to_rgb() tidak
-meng-clip secara default. Gunakan ycbcr_to_rgb_uint8() untuk hasil akhir citra.
+Konversi ruang warna RGB dan YCbCr (ITU-R BT.601 full-range) serta pemisahan 6 channel.
+Menggunakan NumPy secara langsung agar urutan channel tetap (Y, Cb, Cr) dalam float64.
 """
 from collections import OrderedDict
 from typing import Dict, Tuple
@@ -38,7 +19,7 @@ _OFFSET = np.array([0.0, 128.0, 128.0], dtype=np.float64)
 _INVERSE = np.linalg.inv(_FORWARD)
 
 
-# ------------------------------------------------------------------ validasi
+# Validasi
 def _check_color_image(img: np.ndarray, name: str) -> None:
     if not isinstance(img, np.ndarray):
         raise TypeError(f"{name} harus np.ndarray, bukan {type(img).__name__}")
@@ -57,14 +38,9 @@ def _check_plane(arr: np.ndarray, name: str) -> None:
         raise ValueError(f"Channel {name} harus np.ndarray 2D (H, W)")
 
 
-# ------------------------------------------------------------------ konversi
+# Konversi Warna
 def rgb_to_ycbcr(rgb: np.ndarray) -> np.ndarray:
-    """
-    RGB (H, W, 3) [0..255] -> YCbCr (H, W, 3) float64, urutan (Y, Cb, Cr). Tanpa pembulatan.
-
-    Raises:
-        ValueError/TypeError: input bukan (H, W, 3) numerik, mengandung NaN, atau di luar [0, 255].
-    """
+    """Mengonversi RGB [0..255] ke YCbCr float64 dengan urutan (Y, Cb, Cr)."""
     _check_color_image(rgb, "RGB")
     if rgb.min() < 0 or rgb.max() > 255:
         raise ValueError(f"Nilai RGB harus dalam [0, 255], diterima [{rgb.min()}, {rgb.max()}]")
@@ -72,36 +48,29 @@ def rgb_to_ycbcr(rgb: np.ndarray) -> np.ndarray:
 
 
 def ycbcr_to_rgb(ycbcr: np.ndarray, clip: bool = False) -> np.ndarray:
-    """
-    YCbCr (H, W, 3) urutan (Y, Cb, Cr) -> RGB float64 (H, W, 3), TANPA pembulatan.
-
-    Args:
-        clip: True -> nilai di-clip ke [0, 255] (masih float64).
-    """
+    """Mengonversi YCbCr (Y, Cb, Cr) ke RGB float64 tanpa pembulatan."""
     _check_color_image(ycbcr, "YCbCr")
     rgb = (ycbcr.astype(np.float64) - _OFFSET) @ _INVERSE.T
     return np.clip(rgb, 0.0, 255.0) if clip else rgb
 
 
 def ycbcr_to_rgb_uint8(ycbcr: np.ndarray) -> np.ndarray:
-    """YCbCr -> RGB uint8 (clip ke [0, 255] lalu dibulatkan ke integer terdekat)."""
+    """Mengonversi YCbCr ke RGB uint8 dengan clipping [0, 255] dan pembulatan."""
     return np.rint(ycbcr_to_rgb(ycbcr, clip=True)).astype(np.uint8)
 
 
-# ----------------------------------------------------------------- pemisahan
+# Pemisahan
 def split_rgb(rgb: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """RGB (H, W, 3) -> (R, G, B), masing-masing (H, W), dtype sama dengan input (salinan)."""
     _check_color_image(rgb, "RGB")
     return tuple(np.ascontiguousarray(rgb[:, :, i]) for i in range(3))
 
 
 def split_ycbcr(ycbcr: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """YCbCr (H, W, 3) -> (Y, Cb, Cr), masing-masing (H, W), dtype sama dengan input (salinan)."""
     _check_color_image(ycbcr, "YCbCr")
     return tuple(np.ascontiguousarray(ycbcr[:, :, i]) for i in range(3))
 
 
-# --------------------------------------------------------------- penggabungan
+# Penggabungan
 def _merge(a: np.ndarray, b: np.ndarray, c: np.ndarray, names: str) -> np.ndarray:
     for arr, n in zip((a, b, c), names):
         _check_plane(arr, n)
@@ -113,23 +82,16 @@ def _merge(a: np.ndarray, b: np.ndarray, c: np.ndarray, names: str) -> np.ndarra
 
 
 def merge_rgb(r: np.ndarray, g: np.ndarray, b: np.ndarray) -> np.ndarray:
-    """(R, G, B) masing-masing (H, W) -> RGB (H, W, 3). Urutan channel: R, G, B."""
     return _merge(r, g, b, "RGB")
 
 
 def merge_ycbcr(y: np.ndarray, cb: np.ndarray, cr: np.ndarray) -> np.ndarray:
-    """(Y, Cb, Cr) masing-masing (H, W) -> YCbCr (H, W, 3). Urutan channel: Y, Cb, Cr."""
     return _merge(y, cb, cr, "YCbCr")
 
 
-# --------------------------------------------------------------- enam channel
+# Enam Channel
 def get_six_channels(rgb: np.ndarray) -> "OrderedDict[str, np.ndarray]":
-    """
-    Dari host RGB uint8 menghasilkan enam channel (salinan independen):
-
-        "R","G","B"  -> (H, W) dtype sama dengan input (uint8)
-        "Y","Cb","Cr" -> (H, W) float64 (tidak dibulatkan)
-    """
+    """Menghasilkan OrderedDict berisi channel R, G, B (uint8) dan Y, Cb, Cr (float64)."""
     ycbcr = rgb_to_ycbcr(rgb)
     r, g, b = split_rgb(rgb)
     y, cb, cr = split_ycbcr(ycbcr)
@@ -140,8 +102,5 @@ def get_six_channels(rgb: np.ndarray) -> "OrderedDict[str, np.ndarray]":
 
 
 def get_color_package(rgb: np.ndarray) -> Dict:
-    """
-    Paket lengkap untuk Anggota 2:
-        {"rgb": (H, W, 3) uint8, "ycbcr": (H, W, 3) float64, "channels": get_six_channels(rgb)}
-    """
+    """Mengembalikan dict berisi rgb, ycbcr, dan 6 channel terpisah."""
     return {"rgb": rgb, "ycbcr": rgb_to_ycbcr(rgb), "channels": get_six_channels(rgb)}

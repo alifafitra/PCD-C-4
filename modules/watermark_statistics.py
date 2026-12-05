@@ -1,37 +1,4 @@
-"""
-watermark_statistics.py - Statistik QIM Embedding & Extraction (Package 03).
-
-Tanggung jawab modul:
-    * Menghitung statistik yang berkaitan dengan proses embedding QIM.
-    * Menghitung statistik yang berkaitan dengan proses extraction QIM.
-    * Menghitung Bit Error Rate (BER) antara watermark asli dan hasil ekstraksi.
-
-Statistik yang dihitung:
-    Embedding:
-        1.  Jumlah bit watermark yang akan disisipkan.
-        2.  Jumlah koefisien yang digunakan.
-        3.  Jumlah koefisien yang berubah akibat embedding.
-        4.  Rata-rata nilai absolut perubahan koefisien.
-        5.  Perubahan koefisien minimum.
-        6.  Perubahan koefisien maksimum.
-        7.  Total perubahan koefisien (L1-norm perubahan).
-        8.  Persentase koefisien yang berubah.
-    Extraction:
-        9.  Jumlah bit watermark yang berhasil diekstraksi.
-    Perbandingan (jika watermark asli tersedia):
-        10. Jumlah bit yang benar.
-        11. Jumlah bit yang salah.
-        12. Bit Error Rate (BER).
-        13. Akurasi bit (%).
-
-Ketentuan batasan:
-    * Modul ini TIDAK menghitung PSNR, SSIM, atau evaluasi kualitas citra.
-    * Modul ini TIDAK menghitung robustness terhadap serangan (itu Package 04/05).
-    * Modul ini TIDAK melakukan embedding atau extraction — hanya analisis statistik.
-
-Dependencies:
-    numpy
-"""
+"""Statistik proses embedding dan extraction QIM serta perhitungan Bit Error Rate (BER)."""
 
 from __future__ import annotations
 
@@ -43,12 +10,8 @@ import numpy as np
 logger = logging.getLogger(__name__)
 
 
-# ===========================================================================
-# Fungsi pembantu internal
-# ===========================================================================
-
+# Validasi
 def _validate_binary_array(arr: np.ndarray, name: str) -> None:
-    """Validasi array biner {0, 1}."""
     if not isinstance(arr, np.ndarray):
         raise TypeError(
             f"{name} harus np.ndarray, diterima {type(arr).__name__}."
@@ -68,7 +31,6 @@ def _validate_coefficients_pair(
     original: np.ndarray,
     modified: np.ndarray,
 ) -> None:
-    """Validasi pasangan koefisien asli dan termodifikasi."""
     for arr, name in [(original, "original_coefficients"), (modified, "modified_coefficients")]:
         if not isinstance(arr, np.ndarray):
             raise TypeError(
@@ -86,47 +48,14 @@ def _validate_coefficients_pair(
         )
 
 
-# ===========================================================================
-# A. Statistik Embedding
-# ===========================================================================
-
+# Statistik Embedding
 def compute_embedding_statistics(
     original_coefficients: np.ndarray,
     modified_coefficients: np.ndarray,
     watermark_binary: Optional[np.ndarray] = None,
     delta: Optional[float] = None,
 ) -> Dict[str, Any]:
-    """
-    Menghitung statistik perubahan koefisien akibat proses QIM embedding.
-
-    Args:
-        original_coefficients: ndarray (wm_H, wm_W) float64.
-                                Koefisien DCT sebelum embedding.
-                                Tersedia di embedding_info['original_coefficients']
-                                yang dikembalikan oleh embed_watermark_qim().
-        modified_coefficients: ndarray (wm_H, wm_W) float64.
-                                Koefisien DCT setelah embedding (output embed_watermark_qim()).
-        watermark_binary     : ndarray (wm_H, wm_W) uint8 {0,1}, opsional.
-                                Jika diberikan, jumlah bit yang disisipkan dihitung dari sini.
-        delta                : float, opsional. Quantization step yang digunakan.
-                                Disertakan dalam output jika diberikan.
-
-    Returns:
-        dict berisi:
-            'n_bits_watermark'          : int   — jumlah bit watermark yang disisipkan.
-            'n_coefficients_used'       : int   — jumlah koefisien yang digunakan.
-            'n_coefficients_changed'    : int   — jumlah koefisien yang berubah.
-            'mean_abs_change'           : float — rata-rata |perubahan koefisien|.
-            'min_abs_change'            : float — perubahan absolut minimum (di antara yang berubah).
-            'max_abs_change'            : float — perubahan absolut maksimum.
-            'total_abs_change'          : float — total perubahan (L1-norm selisih).
-            'percent_coefficients_changed': float — persentase koefisien yang berubah (%).
-            'delta'                     : float atau None — quantization step (jika diberikan).
-            'watermark_shape'           : tuple — (wm_H, wm_W).
-
-    Raises:
-        TypeError / ValueError: input tidak valid atau dimensi tidak cocok.
-    """
+    """Menghitung statistik perubahan koefisien DCT akibat QIM embedding."""
     _validate_coefficients_pair(original_coefficients, modified_coefficients)
 
     orig = original_coefficients.astype(np.float64).ravel()
@@ -136,14 +65,11 @@ def compute_embedding_statistics(
     diff = mod - orig
     abs_diff = np.abs(diff)
 
-    # Koefisien yang berubah (toleransi numerik kecil untuk floating point)
     changed_mask = abs_diff > 1e-10
     n_changed = int(np.sum(changed_mask))
 
-    # Rata-rata perubahan absolut (semua koefisien, termasuk yang tidak berubah)
     mean_abs_change = float(np.mean(abs_diff))
 
-    # Min/max hanya dari koefisien yang benar-benar berubah
     if n_changed > 0:
         min_abs_change = float(np.min(abs_diff[changed_mask]))
         max_abs_change = float(np.max(abs_diff[changed_mask]))
@@ -178,50 +104,12 @@ def compute_embedding_statistics(
     return stats
 
 
-# ===========================================================================
-# B. Statistik Extraction
-# ===========================================================================
-
+# Statistik Extraction
 def compute_extraction_statistics(
     watermark_recovered: np.ndarray,
     watermark_original: Optional[np.ndarray] = None,
 ) -> Dict[str, Any]:
-    """
-    Menghitung statistik hasil extraction watermark, termasuk BER jika
-    watermark asli tersedia.
-
-    Bit Error Rate (BER):
-        BER = jumlah bit yang salah / total bit watermark
-
-        BER = 0.0  → extraction sempurna (semua bit benar).
-        BER = 0.5  → random (tidak ada informasi yang dapat diekstraksi).
-        BER = 1.0  → semua bit terbalik.
-
-    Args:
-        watermark_recovered : ndarray (wm_H, wm_W) uint8 {0, 1}.
-                              Watermark hasil ekstraksi dari extract_watermark_qim().
-        watermark_original  : ndarray (wm_H, wm_W) uint8 {0, 1}, opsional.
-                              Watermark asli sebelum embedding. Jika None, BER
-                              tidak dihitung (hanya statistik dasar).
-
-    Returns:
-        dict berisi:
-            'n_bits_extracted'   : int   — jumlah bit yang diekstraksi.
-            'watermark_shape'    : tuple — (wm_H, wm_W) watermark hasil ekstraksi.
-            'n_bits_zero'        : int   — jumlah bit bernilai 0 dalam watermark hasil.
-            'n_bits_one'         : int   — jumlah bit bernilai 1 dalam watermark hasil.
-
-            Jika watermark_original diberikan (tidak None):
-            'n_bits_correct'     : int   — jumlah bit yang benar.
-            'n_bits_wrong'       : int   — jumlah bit yang salah.
-            'ber'                : float — Bit Error Rate [0.0, 1.0].
-            'accuracy_percent'   : float — akurasi bit (%).
-            'original_shape'     : tuple — shape watermark asli.
-            'shapes_match'       : bool  — apakah shape asli dan hasil sama.
-
-    Raises:
-        TypeError / ValueError: input tidak valid.
-    """
+    """Menghitung statistik hasil ekstraksi watermark serta BER dan akurasi jika watermark asli tersedia."""
     _validate_binary_array(watermark_recovered, "watermark_recovered")
 
     n_bits = int(watermark_recovered.size)
@@ -252,7 +140,6 @@ def compute_extraction_statistics(
         flat_recv = watermark_recovered.ravel()
         n_compare = n_bits
 
-        # Hitung BER
         wrong_bits = np.sum(flat_orig != flat_recv)
         n_wrong = int(wrong_bits)
         n_correct = int(n_compare - n_wrong)
@@ -278,10 +165,7 @@ def compute_extraction_statistics(
     return stats
 
 
-# ===========================================================================
-# C. Ringkasan Statistik Lengkap (Embedding + Extraction)
-# ===========================================================================
-
+# Ringkasan Statistik
 def compute_full_watermark_statistics(
     original_coefficients: np.ndarray,
     modified_coefficients: np.ndarray,
@@ -289,35 +173,7 @@ def compute_full_watermark_statistics(
     watermark_recovered: np.ndarray,
     delta: Optional[float] = None,
 ) -> Dict[str, Any]:
-    """
-    Menghitung statistik lengkap: embedding + extraction dalam satu panggilan.
-
-    Fungsi ini menggabungkan compute_embedding_statistics() dan
-    compute_extraction_statistics() untuk kemudahan penggunaan pipeline.
-
-    Args:
-        original_coefficients: ndarray (wm_H, wm_W) float64 — koefisien sebelum embedding.
-        modified_coefficients : ndarray (wm_H, wm_W) float64 — koefisien setelah embedding.
-        watermark_original    : ndarray (wm_H, wm_W) uint8 {0, 1} — watermark asli.
-        watermark_recovered   : ndarray (wm_H, wm_W) uint8 {0, 1} — watermark hasil ekstraksi.
-        delta                 : float, opsional — quantization step yang digunakan.
-
-    Returns:
-        dict berisi gabungan semua statistik:
-            'embedding' : dict dari compute_embedding_statistics().
-            'extraction': dict dari compute_extraction_statistics().
-            'summary'   : dict ringkasan cepat:
-                'ber'                        : float — Bit Error Rate.
-                'accuracy_percent'           : float — Akurasi bit (%).
-                'n_bits_watermark'           : int   — total bit watermark.
-                'n_coefficients_changed'     : int   — koefisien yang berubah.
-                'percent_coefficients_changed': float — persentase koefisien berubah.
-                'mean_abs_change'            : float — rata-rata perubahan absolut.
-                'delta'                      : float atau None.
-
-    Raises:
-        TypeError / ValueError: input tidak valid.
-    """
+    """Menggabungkan statistik embedding, extraction, dan ringkasannya."""
     emb_stats = compute_embedding_statistics(
         original_coefficients=original_coefficients,
         modified_coefficients=modified_coefficients,

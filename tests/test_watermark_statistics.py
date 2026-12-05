@@ -1,13 +1,4 @@
-"""
-test_watermark_statistics.py - Unit test untuk modules/watermark_statistics.py (Package 03).
-
-Test ini memverifikasi:
-1. Ketepatan perhitungan statistik perubahan koefisien.
-2. Ketepatan perhitungan BER.
-3. Penanganan input tidak valid.
-4. Konsistensi antara compute_embedding_statistics, compute_extraction_statistics,
-   dan compute_full_watermark_statistics.
-"""
+"""Unit test untuk modules/watermark_statistics.py."""
 
 import numpy as np
 import pytest
@@ -21,9 +12,7 @@ from modules.watermark_statistics import (
 )
 
 
-# ===========================================================================
 # Fixture
-# ===========================================================================
 
 @pytest.fixture
 def sample_coefficients() -> np.ndarray:
@@ -51,9 +40,7 @@ def extract_result(embed_result, sample_watermark):
     return recovered, info
 
 
-# ===========================================================================
-# A. Test compute_embedding_statistics
-# ===========================================================================
+# Test compute_embedding_statistics
 
 class TestComputeEmbeddingStatistics:
 
@@ -186,9 +173,7 @@ class TestComputeEmbeddingStatistics:
             compute_embedding_statistics([[1.0, 2.0]], [[1.5, 2.5]])
 
 
-# ===========================================================================
-# B. Test compute_extraction_statistics
-# ===========================================================================
+# Test compute_extraction_statistics
 
 class TestComputeExtractionStatistics:
 
@@ -286,9 +271,7 @@ class TestComputeExtractionStatistics:
         assert "ber" not in stats
 
 
-# ===========================================================================
-# C. Test compute_full_watermark_statistics
-# ===========================================================================
+# Test compute_full_watermark_statistics
 
 class TestComputeFullWatermarkStatistics:
 
@@ -371,9 +354,7 @@ class TestComputeFullWatermarkStatistics:
         assert isinstance(full["extraction"], dict)
 
 
-# ===========================================================================
-# D. Test Integrasi End-to-End Statistik
-# ===========================================================================
+# Test Integrasi Statistik
 
 class TestStatisticsEndToEnd:
 

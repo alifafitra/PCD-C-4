@@ -1,14 +1,4 @@
-"""
-preprocessing.py - Preprocessing host dan watermark (Anggota 1).
-
-HOST      : hanya divalidasi, TIDAK di-resize. Ukuran asli dipertahankan.
-WATERMARK : RGB/gray -> grayscale -> resize 32x32 -> threshold -> biner {0, 1}.
-
-Kontrak output watermark (untuk Anggota Embedding & Extraction):
-    shape (32, 32) [dari config.WATERMARK_SIZE], dtype uint8, nilai hanya 0 dan 1.
-    Default: piksel terang (putih) -> 1, gelap (hitam) -> 0.
-    Konversi ke tampilan 0/255: binary_to_display(); kebalikannya: display_to_binary().
-"""
+"""Preprocessing citra host (validasi) dan watermark (grayscale, resize, binarisasi)."""
 import warnings
 from typing import Dict, Optional, Tuple, Union
 
@@ -25,9 +15,8 @@ _INTERPOLATION = {
 }
 
 
-# ======================================================================= HOST
+# Host
 def validate_host_image(image: np.ndarray) -> None:
-    """Memeriksa host: ndarray, (H, W, 3), uint8, dimensi > 0."""
     if not isinstance(image, np.ndarray):
         raise TypeError(f"Host harus np.ndarray, bukan {type(image).__name__}")
     if image.ndim != 3 or image.shape[2] != 3:
@@ -39,7 +28,6 @@ def validate_host_image(image: np.ndarray) -> None:
 
 
 def get_image_info(image: np.ndarray) -> Dict:
-    """Ringkasan shape, dtype, tinggi, lebar, min, max (untuk Anggota 2 & Evaluasi)."""
     return {
         "shape": tuple(image.shape),
         "height": int(image.shape[0]),
@@ -51,10 +39,7 @@ def get_image_info(image: np.ndarray) -> Dict:
 
 
 def preprocess_host(image: np.ndarray) -> np.ndarray:
-    """
-    Validasi host dan kembalikan salinan RGB uint8 (H, W, 3) dengan ukuran ASLI.
-    Tidak ada resize, tidak ada normalisasi, urutan channel tetap R, G, B.
-    """
+    """Memvalidasi citra host dan mengembalikan salinan RGB uint8 tanpa mengubah ukuran."""
     validate_host_image(image)
     return image.copy()
 
@@ -65,12 +50,7 @@ def check_transform_compatibility(
     block_size: Optional[int] = None,
     n_bits: Optional[int] = None,
 ) -> Dict:
-    """
-    HANYA melaporkan apakah ukuran host cocok untuk DWT Haar + DCT blok; tidak
-    mengubah citra. Nilai default dari config (DWT_LEVEL, DCT_BLOCK_SIZE,
-    jumlah piksel watermark). Kapasitas diasumsikan 1 bit per blok DCT;
-    jika Anggota Embedding memakai skema lain, abaikan field `capacity_ok`.
-    """
+    """Memeriksa kecocokan dimensi host terhadap parameter DWT dan blok DCT."""
     level = config.DWT_LEVEL if dwt_level is None else dwt_level
     block = config.DCT_BLOCK_SIZE if block_size is None else block_size
     bits = (config.WATERMARK_SIZE[0] * config.WATERMARK_SIZE[1]) if n_bits is None else n_bits
@@ -93,14 +73,7 @@ def check_transform_compatibility(
 
 
 def adjust_to_multiple(image: np.ndarray, multiple: int, mode: str = "crop") -> Tuple[np.ndarray, Tuple[int, int]]:
-    """
-    OPSIONAL, tidak pernah dipanggil otomatis. Menyesuaikan dimensi agar kelipatan
-    `multiple` (mode "crop": potong sisi kanan/bawah, "pad": reflect-pad).
-
-    Returns:
-        (citra_baru, (H_asli, W_asli)) - ukuran asli dikembalikan agar pemanggil
-        wajib mencatatnya dan dapat memulihkan ukuran sebelum evaluasi.
-    """
+    """Menyesuaikan dimensi citra agar menjadi kelipatan `multiple` ('crop' atau 'pad')."""
     if multiple < 1:
         raise ValueError("multiple harus >= 1")
     h, w = image.shape[:2]
@@ -118,27 +91,19 @@ def adjust_to_multiple(image: np.ndarray, multiple: int, mode: str = "crop") -> 
     return out, (h, w)
 
 
-# ================================================================== WATERMARK
+# Watermark
 def to_grayscale(image: np.ndarray) -> np.ndarray:
-    """
-    RGB (H, W, 3) uint8 -> grayscale (H, W) uint8 (bobot BT.601: 0.299R+0.587G+0.114B).
-    Citra yang sudah 2D dikembalikan sebagai salinan.
-    """
     if not isinstance(image, np.ndarray) or image.dtype != np.uint8:
         raise ValueError("Watermark harus np.ndarray uint8")
     if image.ndim == 2:
         return image.copy()
     if image.ndim == 3 and image.shape[2] == 3:
-        return cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)   # input sudah RGB (bukan BGR)
+        return cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
     raise ValueError(f"Watermark harus (H, W) atau (H, W, 3), diterima {image.shape}")
 
 
 def pad_to_square(image: np.ndarray, pad_value: int = 255) -> np.ndarray:
-    """
-    Menambahkan padding seragam (default putih 255) pada sisi yang lebih pendek
-    sehingga citra berbentuk bujur sangkar tanpa memotong atau mendistorsi rasio aspek.
-    Mendukung citra 2D (H, W) maupun 3D (H, W, C).
-    """
+    """Menambahkan padding ke sisi terpendek agar citra berbentuk bujur sangkar."""
     if not isinstance(image, np.ndarray) or image.ndim not in (2, 3):
         raise ValueError("pad_to_square membutuhkan array 2D atau 3D")
     h, w = image.shape[:2]
@@ -166,11 +131,6 @@ def resize_watermark(
     keep_aspect: Optional[bool] = None,
     pad_value: int = 255,
 ) -> np.ndarray:
-    """
-    Resize grayscale ke `size` = (tinggi, lebar), default config.WATERMARK_SIZE (32, 32).
-    Jika `keep_aspect` True (default config.WATERMARK_KEEP_ASPECT), citra di-pad ke
-    bujur sangkar dengan `pad_value` terlebih dahulu agar rasio aspek terjaga.
-    """
     if gray.ndim != 2:
         raise ValueError("resize_watermark membutuhkan citra grayscale 2D")
     th, tw = size or config.WATERMARK_SIZE
@@ -181,7 +141,7 @@ def resize_watermark(
     src = pad_to_square(gray, pad_value=pad_value) if (use_aspect and th == tw) else gray
     if src.shape == (th, tw):
         return src.copy()
-    return cv2.resize(src, (tw, th), interpolation=_INTERPOLATION[name])   # dsize = (lebar, tinggi)
+    return cv2.resize(src, (tw, th), interpolation=_INTERPOLATION[name])  # dsize = (lebar, tinggi)
 
 
 def binarize_watermark(
@@ -191,12 +151,7 @@ def binarize_watermark(
     white_is_one: Optional[bool] = None,
     return_threshold: bool = False,
 ) -> Union[np.ndarray, Tuple[np.ndarray, float]]:
-    """
-    Grayscale uint8 -> biner uint8 bernilai {0, 1}.
-
-    method "otsu" : ambang otomatis (Otsu); "fixed": ambang config.WATERMARK_FIXED_THRESHOLD.
-    Aturan: piksel > ambang dianggap terang. white_is_one=True -> terang = 1.
-    """
+    """Mengonversi citra grayscale uint8 menjadi matriks biner {0, 1}."""
     if gray.ndim != 2 or gray.dtype != np.uint8:
         raise ValueError("binarize_watermark membutuhkan grayscale 2D uint8")
     method = method or config.WATERMARK_THRESHOLD_METHOD
@@ -219,7 +174,6 @@ def binarize_watermark(
 
 
 def validate_binary_watermark(wm: np.ndarray) -> None:
-    """Memastikan watermark memenuhi kontrak: (32, 32), uint8, hanya {0, 1}."""
     if not isinstance(wm, np.ndarray):
         raise TypeError("Watermark biner harus np.ndarray")
     if wm.shape != tuple(config.WATERMARK_SIZE):
@@ -232,16 +186,7 @@ def validate_binary_watermark(wm: np.ndarray) -> None:
 
 
 def preprocess_watermark(image: np.ndarray, return_steps: bool = False) -> Union[np.ndarray, Dict]:
-    """
-    Pipeline lengkap: grayscale -> (pad aspek rasio) -> resize 32x32 -> threshold -> validasi.
-
-    Args:
-        image: watermark asli RGB (H, W, 3) uint8 atau grayscale (H, W) uint8.
-        return_steps: True -> dict berisi {"gray", "padded", "resized", "binary", "threshold"}.
-
-    Returns:
-        Watermark biner (32, 32) uint8 {0, 1}, atau dict jika return_steps.
-    """
+    """Pipeline preprocessing watermark: grayscale -> pad -> resize -> binarisasi -> validasi."""
     gray = to_grayscale(image)
     use_aspect = getattr(config, "WATERMARK_KEEP_ASPECT", True)
     padded = pad_to_square(gray, pad_value=255) if use_aspect else gray.copy()
@@ -254,11 +199,11 @@ def preprocess_watermark(image: np.ndarray, return_steps: bool = False) -> Union
 
 
 def binary_to_display(wm: np.ndarray) -> np.ndarray:
-    """Biner {0,1} -> tampilan {0,255} uint8 (untuk imshow / menyimpan PNG)."""
+    """Mengonversi watermark biner {0, 1} ke rentang tampilan {0, 255} uint8."""
     validate_binary_watermark(wm)
     return (wm * 255).astype(np.uint8)
 
 
 def display_to_binary(img: np.ndarray) -> np.ndarray:
-    """Tampilan {0,255} (atau 0..255) -> biner {0,1} uint8 (piksel > 127 menjadi 1)."""
+    """Mengonversi citra tampilan [0..255] ke biner {0, 1} uint8."""
     return (np.asarray(img) > 127).astype(np.uint8)

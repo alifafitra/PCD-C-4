@@ -1,19 +1,4 @@
-"""
-test_experiment_runner.py - Tes untuk modules/experiment_runner.py (Package 04, Tahap 3).
-
-Menjalankan (dari folder root proyek):
-    python -m pytest tests/test_experiment_runner.py
-    pytest tests/test_experiment_runner.py      # root proyek ditambahkan ke sys.path di bawah
-
-Kelompok tes:
-    1. Satu eksperimen No Attack          5. Seluruh skenario (96 / 528 baris)
-    2. Satu eksperimen With Attack        6. Seed, reprodusibilitas
-    3. Empat jenis serangan               7. Kegagalan dan validasi argumen
-    4. Enam channel                       8. Checkpoint, pemeriksaan oracle terpisah
-
-Nilai pembanding dihitung ulang di dalam tes dengan numpy / fungsi paket lain dan TIDAK
-bergantung pada fungsi evaluation.py atau runner (kecuali yang memang diuji).
-"""
+"""Pengujian unit dan integrasi untuk modules/experiment_runner.py."""
 import json
 import sys
 from pathlib import Path
@@ -47,9 +32,7 @@ DELTA = float(config.QIM_DELTA)
 ALL_CHANNELS = tuple(config.ALL_CHANNELS)
 
 
-# ---------------------------------------------------------------------------
-# Bantu
-# ---------------------------------------------------------------------------
+# Utilitas Uji
 
 @pytest.fixture(scope="module")
 def data():
@@ -67,7 +50,6 @@ def _one_value_grid():
 
 
 def _independent_pipeline(host, wm, channel):
-    """Embedding memakai fungsi Package 02-03 langsung (tanpa runner)."""
     original = get_six_channels(host)[channel]
     coefficients, context = prepare_embedding_coefficients(original)
     modified, _ = embed_watermark_qim(coefficients, wm, DELTA)
@@ -95,9 +77,7 @@ def rows_54():
 rows_96 = rows_54  # alias kompatibilitas
 
 
-# ===========================================================================
-# 1. Satu eksperimen No Attack
-# ===========================================================================
+# Skenario No Attack
 
 def test_no_attack_satu_baris(data):
     host, wm = data
@@ -131,9 +111,7 @@ def test_no_attack_tanpa_metrik_rgb(data):
     assert row["PSNR_channel"] is not None
 
 
-# ===========================================================================
-# 2. Satu eksperimen With Attack
-# ===========================================================================
+# Skenario With Attack
 
 def test_with_attack_satu_baris(data):
     host, wm = data
@@ -167,9 +145,7 @@ def test_run_attack_experiment_menolak_no_attack(data):
         er.run_attack_experiment(emb, er.Scenario(None, None, None, None))
 
 
-# ===========================================================================
-# 3. Empat jenis serangan
-# ===========================================================================
+# Empat Jenis Serangan
 
 def test_empat_serangan_dapat_dipanggil(data):
     host, wm = data
@@ -208,9 +184,7 @@ def test_experiment_id_repeat_pertama_tanpa_suffix_dan_tetap_unik():
     assert len(set(ids)) == len(ids)
 
 
-# ===========================================================================
-# 4. Enam channel
-# ===========================================================================
+# Enam Channel
 
 def test_enam_channel_tanpa_pencampuran(data):
     host, wm = data
@@ -233,9 +207,7 @@ def test_psnr_rgb_utuh_terpisah_dari_channel(data):
         assert by_channel[ch]["PSNR_rgb"] > by_channel[ch]["PSNR_channel"] + 3.0
 
 
-# ===========================================================================
-# 5. Seluruh skenario
-# ===========================================================================
+# Seluruh Skenario
 
 def test_jumlah_baris_diharapkan():
     assert er.expected_row_count(n_repeats=1) == 54
@@ -322,9 +294,7 @@ def test_baris_tidak_mengisi_metrik_yang_tidak_dihitung(rows_54):
             assert all(r[k] is not None for k in ("BER", "PSNR_attack", "SSIM_attack"))
 
 
-# ===========================================================================
-# 6. Seed dan reprodusibilitas
-# ===========================================================================
+# Seed dan Reprodusibilitas
 
 def test_derive_seed_deterministik_dan_berbeda():
     s = er.derive_seed(42, "Gaussian Noise", 0.001, 0)
@@ -368,9 +338,7 @@ def test_dua_run_seed_sama_hasil_identik():
     assert not sama(a, c)
 
 
-# ===========================================================================
-# 7. Kegagalan dan validasi argumen
-# ===========================================================================
+# Kegagalan dan Validasi Argumen
 
 def _semua_metrik_none(row):
     return all(row[k] is None for k in er.METRIC_KEYS)
@@ -465,9 +433,7 @@ def test_kunci_serangan_duplikat_ditolak():
         er.run_all_experiments(channels=("R",), attacks=(spec, spec))
 
 
-# ===========================================================================
-# 8. Checkpoint dan pemeriksaan oracle terpisah
-# ===========================================================================
+# Checkpoint dan Verifikasi Independen
 
 def test_checkpoint_jsonl(tmp_path):
     path = tmp_path / "bawah" / "run.jsonl"
@@ -485,7 +451,6 @@ def test_checkpoint_jsonl(tmp_path):
 
 
 def test_hitung_ulang_beberapa_baris_dengan_jalur_terpisah(data, rows_54):
-    """Tiga baris dihitung ulang dari nol dengan fungsi paket lain; BER memakai Package 03."""
     host, wm = data
     by_id = {r["experiment_id"]: r for r in rows_54}
     kasus = [
