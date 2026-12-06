@@ -374,14 +374,3 @@ python -m pytest tests/test_watermark_statistics.py -v
 3. **JPEG Per-Kanal Mode Grayscale 8-bit:** `jpeg_compression()` mengompresi kanal 2D `uint8` tunggal dalam mode grayscale (`"L"`), bukan kompresi JPEG RGB 3-kanal utuh dengan *chroma subsampling* 4:2:0.
 4. **Pengulangan Tunggal (*Single-Run*):** Nilai default `n_repeats = 1` (dengan seed deterministik berbasis `base_seed = 42`), sehingga serangan acak (Gaussian Noise dan Salt & Pepper) belum melaporkan varians antar-ulangan atau uji signifikansi statistik.
 5. **Pengukuran Kualitas Pasca-Serangan dan Checkpoint:** `PSNR_attack`/`SSIM_attack` membandingkan citra kanal asli terhadap citra pasca-serangan (total distorsi embedding dan serangan). Selain itu, `checkpoint.jsonl` dibuka dalam mode tulis ulang (`"w"`) pada awal eksekusi sebagai log progres langsung, bukan fitur *resume*.
-
----
-
-## 12. Referensi
-
-1. **ITU-R Recommendation BT.601:** *Studio encoding parameters of digital television for standard 4:3 and wide-screen 16:9 aspect ratios* — acuan matriks konversi warna RGB $\leftrightarrow$ YCbCr *full-range*.
-2. **Mallat, S. G. (1989):** *A theory for multiresolution signal decomposition: the wavelet representation*, IEEE Transactions on Pattern Analysis and Machine Intelligence — dasar dekomposisi Haar DWT 2D melalui `PyWavelets`.
-3. **Ahmed, N., Natarajan, T., & Rao, K. R. (1974):** *Discrete Cosine Transform*, IEEE Transactions on Computers — transformasi blok DCT-II ortonormal.
-4. **Chen, B., & Wornell, G. W. (2001):** *Quantization index modulation: A class of provably good methods for digital watermarking and information embedding*, IEEE Transactions on Information Theory — algoritma QIM embedding dan *blind extraction*.
-5. **Otsu, N. (1979):** *A threshold selection method from gray-level histograms*, IEEE Transactions on Systems, Man, and Cybernetics — metode binarisasi otomatis citra watermark.
-6. **Wang, Z., Bovik, A. C., Sheikh, H. R., & Simoncelli, E. P. (2004):** *Image quality assessment: from error visibility to structural similarity*, IEEE Transactions on Image Processing — metrik SSIM.
