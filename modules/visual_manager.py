@@ -4,21 +4,14 @@ from __future__ import annotations
 import json
 import logging
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Union
+from typing import Any, Dict, Optional, Sequence, Union
 
 import cv2
 import numpy as np
 from PIL import Image
 
 import config
-from modules.color_conversion import (
-    merge_rgb,
-    merge_ycbcr,
-    rgb_to_ycbcr,
-    split_rgb,
-    split_ycbcr,
-    ycbcr_to_rgb_uint8,
-)
+from modules.color_conversion import replace_channel_in_rgb
 
 logger = logging.getLogger(__name__)
 
@@ -43,20 +36,8 @@ def assemble_attacked_rgb(
     color_space: str,
     channel: str,
 ) -> np.ndarray:
-    """
-    Merakit citra RGB utuh dengan mengganti channel pembawa dengan channel
-    yang telah terkena serangan.
-    """
-    if color_space == "RGB":
-        parts = list(split_rgb(host_rgb))
-        idx = config.RGB_CHANNELS.index(channel)
-        parts[idx] = attacked_channel_u8
-        return merge_rgb(*parts)
-    # YCbCr
-    parts = list(split_ycbcr(rgb_to_ycbcr(host_rgb)))
-    idx = config.YCBCR_CHANNELS.index(channel)
-    parts[idx] = attacked_channel_u8.astype(np.float64)
-    return ycbcr_to_rgb_uint8(merge_ycbcr(*parts))
+    """Merakit citra RGB utuh dengan mengganti channel pembawa hasil serangan."""
+    return replace_channel_in_rgb(host_rgb, attacked_channel_u8, color_space, channel)
 
 
 class VisualManager:

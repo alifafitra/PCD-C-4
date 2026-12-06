@@ -5,11 +5,9 @@ from __future__ import annotations
 import csv
 import logging
 from pathlib import Path
-from time import perf_counter
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
-import pandas as pd
 
 import config
 

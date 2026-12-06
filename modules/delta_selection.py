@@ -13,9 +13,6 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 
 import config
-from modules.attack_simulation import gaussian_noise, jpeg_compression
-from modules.color_conversion import get_six_channels
-from modules.evaluation import calculate_psnr, calculate_ssim
 from modules.experiment_runner import (
     CONDITION_NO_ATTACK,
     DEFAULT_ATTACK_GRID,
@@ -23,6 +20,7 @@ from modules.experiment_runner import (
     DEFAULT_HOSTS,
     DEFAULT_N_REPEATS,
     DEFAULT_WATERMARKS,
+    expected_row_count,
     run_all_experiments,
 )
 from modules.hybrid_dwt_dct import (
@@ -30,21 +28,8 @@ from modules.hybrid_dwt_dct import (
     DEFAULT_COEFF_POSITION,
     DEFAULT_MODE,
     DEFAULT_WAVELET,
-    extract_dct_coefficients,
-    prepare_embedding_coefficients,
-    reconstruct_from_embedding_coefficients,
-)
-from modules.image_loader import (
-    list_host_images,
-    list_watermark_images,
-    load_host_image,
-    load_watermark_image,
 )
 from modules.image_statistics import save_rows_csv
-from modules.preprocessing import preprocess_host, preprocess_watermark
-from modules.qim_embedding import embed_watermark_qim
-from modules.qim_extraction import extract_watermark_qim
-from modules.watermark_statistics import compute_extraction_statistics
 
 # Konfigurasi Eksperimen
 CANDIDATE_DELTAS: Tuple[float, ...] = (40.0, 60.0, 80.0)
@@ -56,165 +41,8 @@ EXPECTED_ARTIFACT_NAMES: Tuple[str, ...] = (
     "experiment_report.md",
 )
 
-FAKTOR_KANDIDAT: Sequence[float] = (0.5, 1.0, 2.0)
 PSNR_MINIMAL_DB: float = 40.0
-SSIM_MINIMAL: Optional[float] = None
 SSIM_MINIMAL_GRID: float = 0.99
-JPEG_QUALITY: int = 70
-GAUSSIAN_VARIANCE: float = 0.001
-JUMLAH_SEED: int = 10
-SEED_AWAL: int = 0
-TOLERANSI_SERI: float = 0.02
-
-KUNCI_DELTA = "delta"
-KUNCI_PSNR = "psnr_terburuk"
-KUNCI_SSIM = "ssim_terburuk"
-KUNCI_BER0 = "ber_tanpa_serangan_maks"
-KUNCI_SKOR = "skor_serangan"
-
-
-# Utilitas Metrik
-def _ber(watermark_original: np.ndarray, watermark_recovered: np.ndarray) -> float:
-    stats = compute_extraction_statistics(watermark_recovered, watermark_original)
-    return float(stats["ber"])
-
-
-def _extract(channel: np.ndarray, delta: float, shape) -> np.ndarray:
-    coefficients = extract_dct_coefficients(channel)
-    recovered, _ = extract_watermark_qim(coefficients, shape, delta)
-    return recovered
-
-
-# Evaluasi Kandidat
-def evaluate_candidate(
-    channels: Dict[str, np.ndarray],
-    watermark: np.ndarray,
-    delta: float,
-    jpeg_quality: int = JPEG_QUALITY,
-    gaussian_variance: float = GAUSSIAN_VARIANCE,
-    n_seeds: int = JUMLAH_SEED,
-    seed_start: int = SEED_AWAL,
-) -> List[Dict]:
-    """Mengukur kualitas imperceptibility dan ketahanan ringan pada enam channel untuk satu nilai delta."""
-    shape = tuple(watermark.shape)
-    rows: List[Dict] = []
-    for name, original in channels.items():
-        coefficients, context = prepare_embedding_coefficients(original)
-        modified, _ = embed_watermark_qim(coefficients, watermark, delta)
-        watermarked = reconstruct_from_embedding_coefficients(context, modified)
-        base = np.clip(np.rint(watermarked), 0, 255).astype(np.uint8)
-
-        ber_gaussian = float(np.mean([
-            _ber(watermark, _extract(
-                gaussian_noise(base, variance=gaussian_variance, seed=seed_start + k),
-                delta, shape))
-            for k in range(n_seeds)
-        ]))
-        rows.append({
-            "delta": float(delta),
-            "channel": name,
-            "psnr": calculate_psnr(original, watermarked),
-            "ssim": calculate_ssim(original, watermarked),
-            "ber_tanpa_serangan": _ber(watermark, _extract(base, delta, shape)),
-            "ber_jpeg": _ber(watermark, _extract(jpeg_compression(base, jpeg_quality), delta, shape)),
-            "ber_gaussian": ber_gaussian,
-        })
-    return rows
-
-
-def summarize_candidate(rows: List[Dict]) -> Dict:
-    ber_jpeg = float(np.mean([r["ber_jpeg"] for r in rows]))
-    ber_gauss = float(np.mean([r["ber_gaussian"] for r in rows]))
-    return {
-        KUNCI_DELTA: rows[0]["delta"],
-        KUNCI_PSNR: float(min(r["psnr"] for r in rows)),
-        KUNCI_SSIM: float(min(r["ssim"] for r in rows)),
-        KUNCI_BER0: float(max(r["ber_tanpa_serangan"] for r in rows)),
-        "ber_jpeg_rata2": ber_jpeg,
-        "ber_gaussian_rata2": ber_gauss,
-        KUNCI_SKOR: (ber_jpeg + ber_gauss) / 2.0,
-    }
-
-
-# Seleksi Delta
-def pilih_delta(
-    ringkasan: List[Dict],
-    psnr_minimal: float = PSNR_MINIMAL_DB,
-    ssim_minimal: Optional[float] = SSIM_MINIMAL,
-    toleransi_seri: float = TOLERANSI_SERI,
-) -> Dict:
-    """Menerapkan Gerbang 1 (kelayakan BER & PSNR) dan Gerbang 2 (skor ketahanan terendah)."""
-    if not ringkasan:
-        raise ValueError("ringkasan kandidat kosong")
-
-    rincian: List[Dict] = []
-    for item in ringkasan:
-        alasan = []
-        if item[KUNCI_BER0] != 0.0:
-            alasan.append(f"BER tanpa serangan {item[KUNCI_BER0]:.4f} > 0")
-        if item[KUNCI_PSNR] < psnr_minimal:
-            alasan.append(f"PSNR terburuk {item[KUNCI_PSNR]:.2f} dB < {psnr_minimal:g} dB")
-        if ssim_minimal is not None and item[KUNCI_SSIM] < ssim_minimal:
-            alasan.append(f"SSIM terburuk {item[KUNCI_SSIM]:.4f} < {ssim_minimal:g}")
-        rincian.append({**item, "lolos_gerbang1": not alasan,
-                        "alasan_gugur": "; ".join(alasan), "seri_terbaik": False})
-
-    lolos = [r for r in rincian if r["lolos_gerbang1"]]
-    if not lolos:
-        return {"terpilih": None, "rincian": rincian,
-                "catatan": "Tidak ada kandidat yang lolos Gerbang 1; tidak ada Δ yang dipilih."}
-
-    terbaik = min(r[KUNCI_SKOR] for r in lolos)
-    seri = [r for r in lolos if r[KUNCI_SKOR] <= terbaik + toleransi_seri]
-    for r in seri:
-        r["seri_terbaik"] = True
-    terpilih = min(r[KUNCI_DELTA] for r in seri)
-    catatan = (f"{len(lolos)} kandidat lolos Gerbang 1; skor terbaik {terbaik:.4f}; "
-               f"{len(seri)} kandidat berselisih <= {toleransi_seri:g}; dipilih Δ terkecil di antaranya.")
-    return {"terpilih": float(terpilih), "rincian": rincian, "catatan": catatan}
-
-
-# Orkestrasi
-def run_delta_selection(
-    host_name: Optional[str] = None,
-    watermark_name: Optional[str] = None,
-    factors: Sequence[float] = FAKTOR_KANDIDAT,
-    base_delta: Optional[float] = None,
-) -> Dict:
-    """Menjalankan eksperimen pemilihan Δ pada satu host dan satu watermark."""
-    hosts = list_host_images()
-    watermarks = list_watermark_images()
-    if host_name is None:
-        if not hosts:
-            raise FileNotFoundError(f"Tidak ada citra host di {config.DATASET_HOST_DIR}")
-        host_name = hosts[0].name
-    if watermark_name is None:
-        if not watermarks:
-            raise FileNotFoundError(f"Tidak ada watermark di {config.DATASET_WATERMARK_DIR}")
-        watermark_name = watermarks[0].name
-
-    baseline = float(config.QIM_DELTA if base_delta is None else base_delta)
-    if baseline <= 0 or any(f <= 0 for f in factors):
-        raise ValueError("baseline Δ dan semua faktor harus > 0")
-    candidates = [baseline * f for f in factors]
-
-    host = preprocess_host(load_host_image(host_name))
-    watermark = preprocess_watermark(load_watermark_image(watermark_name))
-    channels = get_six_channels(host)
-
-    all_rows: List[Dict] = []
-    summary: List[Dict] = []
-    for delta in candidates:
-        rows = evaluate_candidate(channels, watermark, delta)
-        all_rows.extend(rows)
-        summary.append(summarize_candidate(rows))
-
-    return {
-        "host": host_name, "watermark": watermark_name, "baseline": baseline,
-        "kandidat": candidates, "baris_channel": all_rows, "ringkasan": summary,
-        "keputusan": pilih_delta(summary),
-    }
-
 
 # Pipeline Grid Penuh
 def _validate_isolated_output_dir(target_dir: Path) -> Path:
@@ -419,7 +247,7 @@ def validate_results(
     expected_count: int,
     deltas: Sequence[float],
 ) -> Dict[str, Any]:
-    """Memvalidasi kelengkapan 162 baris, nilai finite, no-attack, dan kecocokan Δ=60 vs utama."""
+    """Memvalidasi jumlah baris, nilai finite, No Attack, dan kecocokan Δ=60 vs utama."""
     n_rows = len(channel_rows)
     n_success = sum(1 for r in channel_rows if r["status"] == "success")
     n_failed = n_rows - n_success
@@ -451,6 +279,8 @@ def validate_results(
         for r in d60_rows:
             m = main_rows.get(r["experiment_id"])
             if not m:
+                if r.get("repeat") not in (None, "") and int(r["repeat"]) > 0:
+                    continue
                 mismatches.append(f"Missing in main CSV: {r['experiment_id']}")
                 continue
             compared += 1
@@ -527,7 +357,13 @@ def run_delta_selection_full_grid(
 
     summary_rows = summarize_delta_grid(channel_rows, deltas)
     evaluation = evaluate_delta_tradeoff(summary_rows)
-    expected_count = len(deltas) * len(config.ALL_CHANNELS) * 9
+    expected_count = len(deltas) * expected_row_count(
+        hosts=(host_name,),
+        watermarks=(watermark_name,),
+        channels=config.ALL_CHANNELS,
+        attacks=DEFAULT_ATTACK_GRID,
+        n_repeats=n_repeats,
+    )
     validation = validate_results(channel_rows, expected_count, deltas)
 
     cfg = {
@@ -591,6 +427,7 @@ def _build_experiment_report_md(result: Dict[str, Any]) -> str:
     per_ch = [r for r in summary if r["scope"] == "channel"]
     ev = result["evaluation"]
     val = result["validation"]
+    candidate_text = ", ".join("$\\Delta = %g$" % d for d in cfg["candidate_deltas"])
 
     lines = [
         "# Laporan Eksperimen Pemilihan Parameter QIM Delta (Delta Selection)",
@@ -599,10 +436,11 @@ def _build_experiment_report_md(result: Dict[str, Any]) -> str:
         f"Host: `{cfg['host_image']}` (512 × 512) | Watermark: `{cfg['watermark_image']}` (32 × 32)  ",
         f"Kandidat: {', '.join(f'Δ={int(d)}' for d in cfg['candidate_deltas'])} | "
         f"Total kombinasi: {val['n_success']}/{val['expected_count']} sukses.",
+        f"Seed dasar: `{cfg['base_seed']}` | Pengulangan: `{cfg['n_repeats']}`.",
         "",
         "## 1. Tujuan Eksperimen",
         "",
-        "Eksperimen ini menguji tiga kandidat langkah kuantisasi QIM ($\\Delta = 40$, $\\Delta = 60$, dan $\\Delta = 80$) "
+        f"Eksperimen ini menguji kandidat langkah kuantisasi QIM ({candidate_text}) "
         "pada seluruh enam kanal warna (`R`, `G`, `B`, `Y`, `Cb`, `Cr`) dan seluruh sembilan kondisi pengujian eksperimen utama "
         "untuk mengevaluasi secara empiris *trade-off* antara kualitas visual (*imperceptibility*) dan ketahanan watermark (*robustness*), "
         "serta menilai secara objektif apakah penetapan $\\Delta = 60{,}0$ pada eksperimen utama memberikan keseimbangan yang memadai.",
@@ -611,8 +449,9 @@ def _build_experiment_report_md(result: Dict[str, Any]) -> str:
         "",
         "- **Pipeline identik dengan eksperimen utama:** Haar DWT level 1 (*periodization*), subband `LL`, blok `8 × 8` 2D DCT-II ortonormal, "
         "koefisien posisi `(2,3)`, serta Uniform Scalar QIM untuk *embedding* dan *blind extraction* dengan langkah kuantisasi yang sama di kedua sisi.",
-        "- **Kondisi uji per kanal (9 kondisi):** `No Attack`, `Gaussian Noise` (`0,001` & `0,005`), `Salt and Pepper` (`0,01` & `0,03`), "
-        "`JPEG Compression` (`50` & `20`, mode *grayscale* 2D per kanal), dan `Median Filtering` (`3×3` & `5×5`), dengan `base_seed = 42` dan `1` pengulangan.",
+        "- **Kondisi uji per kanal:** satu `No Attack` dan seluruh variasi `Gaussian Noise` (`0,001` & `0,005`), `Salt and Pepper` (`0,01` & `0,03`), "
+        f"`JPEG Compression` (`50` & `20`, mode *grayscale* 2D per kanal), dan `Median Filtering` (`3×3` & `5×5`). "
+        f"Serangan acak diulang `{cfg['n_repeats']}` kali; `base_seed = {cfg['base_seed']}`.",
         "- **Metrik & aturan evaluasi:** `PSNR` dan `SSIM` *no-attack* diukur pada `original` vs `watermarked` `float64`; `NCC` (ZNCC) dan `BER` diukur "
         "pada `No Attack` maupun pasca-serangan. Aturan dua gerbang lama (yang hanya memakai JPEG 70 + Gaussian 0,001 tanpa NCC) diganti dengan evaluasi "
         "multi-kriteria atas seluruh 4 jenis serangan beserta pemeriksaan batas kelayakan (`BER_no_attack = 0`, `NCC_no_attack = 1`, `PSNR >= 40 dB`, `SSIM >= 0,99`).",
@@ -754,7 +593,8 @@ def print_full_grid_report(result: Dict[str, Any]) -> None:
     ev = result["evaluation"]
     print("=" * 84)
     print(f"DELTA SELECTION GRID PENUH | Host: {cfg['host_image']} | Watermark: {cfg['watermark_image']}")
-    print(f"Kandidat: {cfg['candidate_deltas']} | Seed: {cfg['base_seed']} | Sukses: {val['n_success']}/{val['expected_count']}")
+    print(f"Kandidat: {cfg['candidate_deltas']} | Seed: {cfg['base_seed']} | Repeats: {cfg['n_repeats']} | "
+          f"Sukses: {val['n_success']}/{val['expected_count']}")
     print("=" * 84)
     header = (f"{'Δ':>4} | {'PSNR_emb (min)':>16} | {'SSIM_emb (min)':>16} | "
               f"{'BER0':>6} | {'NCC_att (min)':>15} | {'BER_att (max)':>15} | Layak")
@@ -779,62 +619,44 @@ def print_full_grid_report(result: Dict[str, Any]) -> None:
         print(f"Validasi Δ=60 vs utama   : {mc['compared_rows']} baris cocok, {len(mc['mismatches'])} selisih")
 
 
-def print_report(result: Dict) -> None:
-    print(f"Host: {result['host']} | Watermark: {result['watermark']} | "
-          f"baseline Δ = {result['baseline']:g}")
-    print(f"Aturan: Gerbang 1 = BER tanpa serangan 0 & PSNR terburuk >= {PSNR_MINIMAL_DB:g} dB; "
-          f"Gerbang 2 = skor (JPEG {JPEG_QUALITY} + Gaussian {GAUSSIAN_VARIANCE:g}) terendah, "
-          f"seri <= {TOLERANSI_SERI:g} -> Δ terkecil\n")
-    header = (f"{'Δ':>6} | {'PSNR min':>8} | {'SSIM min':>8} | {'BER0 maks':>9} | "
-              f"{'BER JPEG':>8} | {'BER Gauss':>9} | {'Skor':>6} | Gerbang 1")
-    print(header)
-    print("-" * len(header))
-    for r in result["keputusan"]["rincian"]:
-        status = "lolos" if r["lolos_gerbang1"] else f"GUGUR ({r['alasan_gugur']})"
-        print(f"{r[KUNCI_DELTA]:6.1f} | {r[KUNCI_PSNR]:8.2f} | {r[KUNCI_SSIM]:8.4f} | "
-              f"{r[KUNCI_BER0]:9.4f} | {r['ber_jpeg_rata2']:8.3f} | {r['ber_gaussian_rata2']:9.3f} | "
-              f"{r[KUNCI_SKOR]:6.3f} | {status}")
-    decision = result["keputusan"]
-    print()
-    if decision["terpilih"] is None:
-        print("Keputusan: tidak ada Δ terpilih.")
-    else:
-        print(f"Keputusan: Δ terpilih = {decision['terpilih']:g} "
-              "(berdasarkan konfigurasi dan hasil eksperimen ini, bukan Δ optimal).")
-    print(decision["catatan"])
-
-
 # CLI
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Pemilihan Δ QIM (mode grid penuh atau legacy).")
+    parser = argparse.ArgumentParser(description="Pemilihan Δ QIM dengan eksperimen grid penuh.")
     parser.add_argument("--host", default=DEFAULT_HOSTS[0], help="nama file host di dataset/host/")
     parser.add_argument("--watermark", default=DEFAULT_WATERMARKS[0], help="nama file watermark di dataset/watermark/")
-    parser.add_argument("--deltas", type=float, nargs="+", default=list(CANDIDATE_DELTAS),
-                        help="kandidat delta (default: 40 60 80)")
-    parser.add_argument("--seed", type=int, default=DEFAULT_BASE_SEED, help="base seed serangan stokastik (default: 42)")
-    parser.add_argument("--repeats", type=int, default=DEFAULT_N_REPEATS, help="ulangan serangan acak (default: 1)")
+    parser.add_argument(
+        "--deltas",
+        type=float,
+        nargs="+",
+        default=None,
+        help="kandidat delta (default: 40 60 80)",
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help="seed dasar serangan stokastik (default: 42)",
+    )
+    parser.add_argument(
+        "--repeats",
+        type=int,
+        default=None,
+        help="jumlah ulangan serangan acak (default: 1)",
+    )
     parser.add_argument("--output-dir", default=str(DELTA_SELECTION_OUTPUT_DIR),
                         help="direktori output terisolasi (default: outputs/delta_selection)")
     parser.add_argument("--save", action="store_true", help="simpan seluruh artefak ke outputs/delta_selection/")
-    parser.add_argument("--legacy", action="store_true", help="jalankan mode Solusi A dua gerbang (tanpa menyimpan ke metrics)")
     args = parser.parse_args(argv)
 
-    if args.legacy:
-        result = run_delta_selection(args.host, args.watermark)
-        print_report(result)
-        if args.save:
-            out_dir = resolve_safe_output_dir(Path(args.output_dir))
-            p1 = save_rows_csv(result["baris_channel"], out_dir / "delta_selection_channels.csv")
-            p2 = save_rows_csv(result["keputusan"]["rincian"], out_dir / "delta_selection_summary.csv")
-            print(f"\nDisimpan (mode legacy): {p1}\n          {p2}")
-        return 0
-
+    deltas = list(CANDIDATE_DELTAS) if args.deltas is None else args.deltas
+    base_seed = DEFAULT_BASE_SEED if args.seed is None else args.seed
+    n_repeats = DEFAULT_N_REPEATS if args.repeats is None else args.repeats
     result = run_delta_selection_full_grid(
         host_name=args.host,
         watermark_name=args.watermark,
-        deltas=args.deltas,
-        base_seed=args.seed,
-        n_repeats=args.repeats,
+        deltas=deltas,
+        base_seed=base_seed,
+        n_repeats=n_repeats,
     )
     print_full_grid_report(result)
     if args.save:

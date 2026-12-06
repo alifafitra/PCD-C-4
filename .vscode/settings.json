@@ -1,5 +1,4 @@
 {
-    "python.defaultInterpreterPath": "C:\\Users\\ACER\\AppData\\Local\\Programs\\Python\\Python310\\python.exe",
     "python.analysis.extraPaths": [
         "."
     ],

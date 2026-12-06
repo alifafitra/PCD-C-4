@@ -89,6 +89,24 @@ def merge_ycbcr(y: np.ndarray, cb: np.ndarray, cr: np.ndarray) -> np.ndarray:
     return _merge(y, cb, cr, "YCbCr")
 
 
+def replace_channel_in_rgb(
+    host_rgb: np.ndarray,
+    channel_data: np.ndarray,
+    color_space: str,
+    channel: str,
+) -> np.ndarray:
+    """Merakit citra RGB uint8 utuh dengan mengganti satu channel RGB atau YCbCr."""
+    if color_space == "RGB":
+        parts = list(split_rgb(host_rgb))
+        parts[config.RGB_CHANNELS.index(channel)] = channel_data
+        return merge_rgb(*parts)
+    if color_space == "YCbCr":
+        parts = list(split_ycbcr(rgb_to_ycbcr(host_rgb)))
+        parts[config.YCBCR_CHANNELS.index(channel)] = np.asarray(channel_data, dtype=np.float64)
+        return ycbcr_to_rgb_uint8(merge_ycbcr(*parts))
+    raise ValueError(f"Ruang warna tidak dikenal: {color_space!r}")
+
+
 # Enam Channel
 def get_six_channels(rgb: np.ndarray) -> "OrderedDict[str, np.ndarray]":
     """Menghasilkan OrderedDict berisi channel R, G, B (uint8) dan Y, Cb, Cr (float64)."""

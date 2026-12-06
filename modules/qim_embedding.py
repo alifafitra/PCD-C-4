@@ -11,7 +11,7 @@ try:
     import config as _config
     DEFAULT_DELTA: float = float(_config.QIM_DELTA)
 except (ImportError, AttributeError):
-    DEFAULT_DELTA: float = 30.0
+    DEFAULT_DELTA: float = 60.0
 
 logger = logging.getLogger(__name__)
 
@@ -33,8 +33,6 @@ def _validate_coefficients(
         )
     if coefficients.size == 0:
         raise ValueError(f"{name} tidak boleh kosong.")
-    if not np.issubdtype(coefficients.dtype, np.floating):
-        pass
     if np.issubdtype(coefficients.dtype, np.floating) and not np.isfinite(coefficients).all():
         raise ValueError(f"{name} mengandung NaN atau Inf.")
 

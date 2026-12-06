@@ -1,6 +1,6 @@
 # Analisis Perbandingan Kanal Ruang Warna RGB dan YCbCr pada Watermarking Hybrid DWT-DCT-QIM
 
-**Sumber Data:** `outputs_v3/metrics/` (`experiment_results.csv`, `summary_no_attack.csv`, `summary_with_attack.csv`, `summary_by_attack.csv`)  
+**Sumber Data:** `outputs/metrics/` (`experiment_results.csv`, `summary_no_attack.csv`, `summary_with_attack.csv`, `summary_by_attack.csv`)  
 **Citra Uji:** Host `4.2.03.png` (512×512 RGB) | Watermark `logo.png` (biner 32×32)  
 **Konfigurasi:** DWT Haar level 1, DCT 8×8 koefisien (2,3), QIM Δ = 60.0, single-run (`n_repeats = 1`, seed = 42)
 
@@ -158,7 +158,7 @@ Memilih kanal terbaik memerlukan pemisahan antara dua tujuan yang saling berhada
    - Pada pipeline ini, serangan JPEG dijalankan secara independen pada masing-masing kanal 2D dalam mode grayscale (`"L"`), bukan pada citra RGB utuh dengan *chroma subsampling* (seperti 4:2:0) sebagaimana standar kompresi JPEG di dunia nyata.
    - Akibatnya, hasil ketahanan JPEG pada kanal **Cb** dan **Cr** (`NCC = 0.9958` dan `1.0000` pada `quality = 50`) bersifat **lebih optimistis** dan **tidak dapat digeneralisasi** sebagai bukti bahwa Cb/Cr akan selalu unggul pada kompresi JPEG RGB standar yang melakukan *downsampling* krominans.
 2. **Cakupan Sampel Tunggal & Single-Run:**
-   - Eksperimen pada `outputs_v3/` menggunakan satu citra host (`4.2.03.png`), satu watermark (`logo.png`), dan satu pengulangan (`n_repeats = 1`) dengan `seed = 42`.
+   - Eksperimen pada `outputs/` menggunakan satu citra host (`4.2.03.png`), satu watermark (`logo.png`), dan satu pengulangan (`n_repeats = 1`) dengan `seed = 42`.
    - Untuk serangan stokastik (Gaussian Noise dan Salt & Pepper), perbedaan kecil antar-kanal (`< 0.05` pada NCC) dapat dipengaruhi oleh variasi acak satu sampel dan tidak disertai uji signifikansi statistik.
 
 ---
@@ -172,9 +172,3 @@ Berdasarkan skenario pengujian yang digunakan pada citra host `4.2.03.png` dan w
 - **Kanal Terbaik Berdasarkan Kualitas Citra (*Imperceptibility*):** **Kanal Y** (`PSNR = 47.68 dB`, `SSIM = 0.9976`) dan **G** (`PSNR = 47.61 dB`, `SSIM = 0.9979`).
 - **Kanal Terbaik Berdasarkan Ketahanan Ekstraksi (*Robustness*):** **Kanal Cb** secara keseluruhan lintas 8 kondisi serangan.
 - **Rekomendasi Kanal Terbaik Keseluruhan (Trade-off):** **Kanal Cb** (dengan **Cr** sebagai alternatif sangat kompetitif) pada ruang warna YCbCr. Kanal Cb mempertahankan kualitas citra yang sangat baik (`PSNR = 46.68 dB`, `SSIM = 0.9924`) sekaligus memberikan ketahanan ekstraksi tertinggi secara keseluruhan, terutama pada serangan *Median Filtering 3×3* (`NCC = 0.8790`) dan *JPEG Compression* per-kanal (`NCC = 0.9958` pada Q50).
-
----
-
-### Ringkasan Singkat untuk Bahan Pembahasan Laporan Penelitian
-
-> Pada pengujian watermarking Hybrid DWT-DCT-QIM (Δ = 60,0) terhadap citra host `4.2.03.png` dan watermark `logo.png` (32×32 biner), seluruh enam kanal menghasilkan ekstraksi sempurna tanpa serangan (`NCC = 1,0000`, `BER = 0,0000`) dengan kualitas citra tinggi (`PSNR 46,34–47,68 dB`, `SSIM > 0,99`). Pada ruang warna RGB, kanal **R** mencatat rata-rata ketahanan terbaik (`NCC = 0,5030`, `BER = 0,2495`), sedangkan pada ruang warna YCbCr, kanal **Cb** menjadi yang paling tangguh (`NCC = 0,5674`, `BER = 0,2297`), diikuti oleh **Cr** (`NCC = 0,5609`). Secara keseluruhan pada skenario pengujian ini, ruang warna **YCbCr melalui kanal krominans Cb** memberikan keseimbangan terbaik antara kualitas visual dan ketahanan ekstraksi — unggul signifikan pada *Median Filtering 3×3* (`NCC = 0,8790` dibanding `0,3895–0,5416` pada kanal RGB dan Y) serta mencapai `NCC = 0,9958` pada JPEG `quality = 50`, meskipun interpretasi hasil JPEG perlu memperhatikan bahwa kompresi diterapkan per kanal grayscale tanpa *chroma subsampling*.

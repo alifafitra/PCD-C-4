@@ -1,7 +1,6 @@
 # Laporan Analisis Eksperimen Watermarking Hybrid DWT-DCT-QIM
 
-**Tanggal:** 27 November 2026  
-**Versi Output:** `outputs_v3/`  
+**Direktori Output:** `outputs/`  
 **Dibuat dari:** `experiment_summary.txt` dan CSV hasil eksperimen
 
 ---
@@ -103,7 +102,7 @@ Metrik NCC dan BER dihitung antara **watermark biner 32×32 hasil preprocessing*
 **Analisis:**
 - **JPEG quality=50:** Semua kanal menunjukkan robustness sangat tinggi (NCC ≥ 0.97). Kanal **Cr mencapai NCC=1.0000 dan BER=0.0000** — ekstraksi sempurna meskipun telah dikompres. Kanal Cb hampir sama baiknya (NCC=0.9958, BER=0.0020).
 - **JPEG quality=20:** Semua kanal mengalami degradasi serupa (NCC ~0.69–0.71, BER ~0.14–0.17). Perbedaan antar-kanal kecil (selisih NCC < 0.02).
-- Kanal Cb dan Cr unggul pada JPEG quality=50. Ini berkaitan dengan karakteristik spasial citra krominans dan mekanisme kompresi JPEG per kanal (lihat Keterbatasan pada Bagian F).
+- Kanal Cb dan Cr unggul pada JPEG quality=50. Ini berkaitan dengan karakteristik spasial citra krominans dan mekanisme kompresi JPEG per kanal (lihat Keterbatasan pada Bagian E).
 
 ### B.4 Median Filtering
 
@@ -180,7 +179,7 @@ Metrik NCC dan BER dihitung antara **watermark biner 32×32 hasil preprocessing*
 
 **Temuan Trade-off:**
 
-- **Imperceptibility:** Kanal Y, G, B, R memiliki PSNR lebih tinggi (47.57–47.68 dB), sedangkan Cb dan Cr sedikit lebih rendah (46.34–46.68 dB). Selisih < 1.35 dB — secara persepsi visual **perbedaannya sangat kecil**, dan seluruh kanal berada di atas ambang yang dapat diterima (> 40 dB).
+- **Imperceptibility:** Kanal Y, G, B, R memiliki PSNR lebih tinggi (47.56–47.68 dB), sedangkan Cb dan Cr sedikit lebih rendah (46.34–46.68 dB). Selisih < 1.35 dB — secara persepsi visual **perbedaannya sangat kecil**, dan seluruh kanal berada di atas ambang yang dapat diterima (> 40 dB).
 
 - **Robustness JPEG:** Cr dan Cb jauh lebih tangguh pada JPEG quality=50. Cr mempertahankan watermark secara sempurna, sementara kanal RGB dan Y memiliki NCC ~0.97–0.99 (masih sangat baik, namun ada beberapa bit yang salah).
 
@@ -202,61 +201,9 @@ Metrik NCC dan BER dihitung antara **watermark biner 32×32 hasil preprocessing*
 
 ---
 
-## E. Perbandingan dengan outputs_v2 (n_repeats=5)
+## E. Keterbatasan Implementasi
 
-`outputs_v2/` menggunakan konfigurasi yang **identik** dengan `outputs_v3/` (Δ=60, attack params sama, seed base=42), tetapi dengan **n_repeats=5** untuk serangan stokastik (Gaussian dan Salt & Pepper). JPEG dan Median bersifat deterministik sehingga hasilnya identik antara kedua versi.
-
-### E.1 JPEG dan Median — Identik
-
-JPEG dan Median Filtering tidak melibatkan randomness, sehingga hasil `outputs_v2/` dan `outputs_v3/` **sepenuhnya identik**:
-
-| Serangan | Parameter | Kanal | NCC (v2, n=5) | NCC (v3, n=1) | Selisih |
-|---|---|---|---|---|---|
-| JPEG | quality=50 | Cr | 1.0000 | 1.0000 | 0.0000 |
-| JPEG | quality=20 | Cb | 0.7084 | 0.7084 | 0.0000 |
-| Median | kernel=3 | Cb | 0.8790 | 0.8790 | 0.0000 |
-| Median | kernel=5 | Cb | 0.3241 | 0.3241 | 0.0000 |
-
-### E.2 Gaussian Noise — Single Run vs. Rata-rata 5 Ulangan
-
-Nilai `outputs_v3/` menggunakan repeat_index=0 (seed terderivasi dari base seed 42). Nilai `outputs_v2/` merupakan rata-rata dari 5 ulangan dengan repeat_index 0–4.
-
-| Kanal | NCC v3 (n=1, var=0.001) | NCC v2 (n=5, var=0.001) | Selisih | NCC v3 (n=1, var=0.005) | NCC v2 (n=5, var=0.005) | Selisih |
-|---|---|---|---|---|---|---|
-| R | 0.8510 | 0.8507 | +0.0003 | 0.2248 | 0.2324 | −0.0076 |
-| G | 0.8316 | 0.8490 | −0.0174 | 0.2094 | 0.2207 | −0.0113 |
-| B | 0.8255 | 0.8512 | −0.0257 | 0.2266 | 0.2290 | −0.0024 |
-| Y | 0.8436 | 0.8610 | −0.0174 | 0.2060 | 0.2183 | −0.0123 |
-| Cb | 0.8374 | 0.8599 | −0.0225 | 0.2011 | 0.2140 | −0.0129 |
-| Cr | 0.8394 | 0.8605 | −0.0211 | 0.2248 | 0.2255 | −0.0007 |
-
-### E.3 Salt & Pepper — Single Run vs. Rata-rata 5 Ulangan
-
-| Kanal | NCC v3 (n=1, amt=0.01) | NCC v2 (n=5, amt=0.01) | Selisih | NCC v3 (n=1, amt=0.03) | NCC v2 (n=5, amt=0.03) | Selisih |
-|---|---|---|---|---|---|---|
-| R | 0.4994 | 0.5006 | −0.0012 | 0.0608 | 0.0862 | −0.0254 |
-| G | 0.4985 | 0.5058 | −0.0073 | 0.0256 | 0.0981 | −0.0725 |
-| B | 0.4665 | 0.4830 | −0.0165 | 0.0470 | 0.0815 | −0.0345 |
-| Y | 0.5092 | 0.5223 | −0.0131 | 0.0329 | 0.1111 | −0.0782 |
-| Cb | 0.5167 | 0.5385 | −0.0218 | 0.0768 | 0.1202 | −0.0434 |
-| Cr | 0.5318 | 0.5378 | −0.0060 | 0.1052 | 0.0957 | +0.0095 |
-
-### E.4 Interpretasi Perbandingan
-
-> [!NOTE]
-> Perbedaan antara `outputs_v3/` (n=1) dan `outputs_v2/` (n=5) untuk Gaussian dan S&P adalah wajar dan merupakan **variasi sampling**, bukan indikasi bug atau perubahan konfigurasi.
-
-- **Gaussian var=0.001:** Selisih NCC antara single-run dan rata-rata 5 ulangan berkisar 0.0003–0.0257. Pola umum konsisten: semua kanal NCC ~0.83–0.86.
-- **Gaussian var=0.005:** Selisih kecil (≤ 0.013). Pola umum konsisten: semua kanal NCC ~0.20–0.23.
-- **S&P amount=0.01:** Selisih ≤ 0.022. Konsisten.
-- **S&P amount=0.03:** Selisih lebih besar (hingga 0.078) karena pada noise density tinggi, variasi antar-seed lebih besar. Nilai v2 (rata-rata 5 ulangan) lebih stabil dan representatif. Rata-rata v2 juga lebih tinggi daripada v3 pada sebagian besar kanal — ini menunjukkan bahwa single-run dapat underestimate performa rata-rata untuk serangan noise berat.
-- **Kesimpulan:** Untuk analisis yang lebih andal pada serangan stokastik, disarankan menggunakan data `outputs_v2/` (n=5) sebagai referensi utama. `outputs_v3/` valid untuk analisis referensi cepat dengan seed deterministik.
-
----
-
-## F. Keterbatasan Implementasi
-
-### F.1 JPEG Compression per Kanal
+### E.1 JPEG Compression per Kanal
 
 Implementasi kompresi JPEG pada eksperimen ini dilakukan **per kanal secara terpisah** dalam mode grayscale (`"L"`). Ini berbeda dari JPEG standar yang:
 - Memproses gambar RGB secara keseluruhan.
@@ -264,31 +211,12 @@ Implementasi kompresi JPEG pada eksperimen ini dilakukan **per kanal secara terp
 
 **Implikasi:** Hasil robustness JPEG pada kanal Cb dan Cr dalam eksperimen ini **lebih optimistis** daripada yang akan dialami dalam skenario JPEG RGB dunia nyata. Pada JPEG RGB sesungguhnya, chroma subsampling akan memberikan tekanan lebih besar pada kanal Cb/Cr. Interpretasi hasil JPEG harus mempertimbangkan keterbatasan ini.
 
-### F.2 Cakupan Eksperimen
+### E.2 Cakupan Eksperimen
 
 - Eksperimen hanya menggunakan **1 host image** (`4.2.03.png`) dan **1 watermark image** (`logo.png`). Kesimpulan tidak dapat digeneralisasi ke gambar lain tanpa pengujian tambahan.
 - Tidak ada uji signifikansi statistik. Selisih kecil antar-kanal (< 0.05 pada NCC) tidak dapat disimpulkan sebagai perbedaan bermakna.
-- Serangan stokastik dijalankan satu kali (n=1); untuk analisis lebih andal, disarankan menggunakan `outputs_v2/` (n=5).
+- Serangan stokastik dijalankan satu kali (n=1, seed dasar = 42), sehingga variasi antar-sampel pada Gaussian Noise dan Salt & Pepper tidak diukur.
 
-### F.3 Skala Variance Gaussian Noise
+### E.3 Skala Variance Gaussian Noise
 
 Variance Gaussian dalam eksperimen menggunakan **skala [0, 1]** (normalized). Nilai 0.001 dan 0.005 relatif kecil — ini sesuai dengan tingkat noise rendah hingga sedang pada citra yang dinormalisasi. Penting untuk tidak menafsirkan nilai ini sebagai variance dalam skala piksel [0, 255].
-
----
-
-## G. Ringkasan Eksekutif
-
-| Aspek | Temuan Utama |
-|---|---|
-| **Embedding berhasil** | NCC=1.0, BER=0 untuk semua kanal tanpa serangan |
-| **Imperceptibility** | PSNR 46.34–47.68 dB, SSIM 0.9906–0.9979; seluruh kanal sangat baik |
-| **JPEG robustness** | Sangat baik (Q50); Cr terbaik (NCC=1.0, BER=0); semua kanal NCC≥0.97 |
-| **Median robustness** | Cb dan Cr jauh unggul atas RGB/Y pada kernel=3 (NCC ~0.88 vs ~0.39–0.54) |
-| **Gaussian/S&P robustness** | Semua kanal setara; serangan berat (var=0.005, amt=0.03) merusak semua kanal |
-| **Kanal terbaik secara trade-off** | **Cb atau Cr**: PSNR masih > 46 dB, unggul signifikan pada JPEG dan Median |
-| **Rekomendasi kanal** | Cr (JPEG fokus) atau Cb (Median fokus); untuk aplikasi umum: keduanya lebih baik dari RGB |
-| **Konsistensi dengan outputs_v2** | Pola konsisten; perbedaan nilai kecil wajar (variasi sampling, single vs. rata-rata 5 ulangan) |
-
----
-
-*Laporan ini dihasilkan dari data `outputs_v3/metrics/experiment_summary.txt` dan file CSV terkait. Untuk data lengkap per baris eksperimen, lihat `experiment_results.csv`. Untuk ringkasan per serangan dan parameter, lihat `summary_with_attack.csv` dan `summary_by_attack.csv`.*

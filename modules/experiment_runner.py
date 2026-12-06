@@ -22,12 +22,7 @@ from modules.attack_simulation import (
 )
 from modules.color_conversion import (
     get_six_channels,
-    merge_rgb,
-    merge_ycbcr,
-    rgb_to_ycbcr,
-    split_rgb,
-    split_ycbcr,
-    ycbcr_to_rgb_uint8,
+    replace_channel_in_rgb,
 )
 from modules.evaluation import evaluate_imperceptibility, evaluate_robustness
 from modules.hybrid_dwt_dct import (
@@ -203,13 +198,8 @@ def _extract(channel_u8: np.ndarray, watermark_shape, delta: float) -> np.ndarra
 
 def _assemble_rgb(emb: EmbeddedChannel) -> np.ndarray:
     """Merakit citra RGB uint8 utuh dengan channel pembawa yang telah di-watermark."""
-    if emb.color_space == "RGB":
-        parts = list(split_rgb(emb.host_rgb))
-        parts[config.RGB_CHANNELS.index(emb.channel)] = emb.base_u8
-        return merge_rgb(*parts)
-    parts = list(split_ycbcr(rgb_to_ycbcr(emb.host_rgb)))
-    parts[config.YCBCR_CHANNELS.index(emb.channel)] = emb.watermarked
-    return ycbcr_to_rgb_uint8(merge_ycbcr(*parts))
+    channel_data = emb.base_u8 if emb.color_space == "RGB" else emb.watermarked
+    return replace_channel_in_rgb(emb.host_rgb, channel_data, emb.color_space, emb.channel)
 
 
 # Embedding
@@ -454,6 +444,7 @@ def run_all_experiments(
     if checkpoint_path is not None:
         checkpoint_path = Path(checkpoint_path)
         checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
+        # Mode "w" berfungsi sebagai log progres per eksekusi, bukan fitur resume
         checkpoint_file = open(checkpoint_path, "w", encoding="utf-8")
 
     rows: List[Dict[str, Any]] = []

@@ -12,7 +12,6 @@ import numpy as np
 from modules.dwt_haar import (
     apply_haar_dwt,
     inverse_haar_dwt,
-    validate_dwt_input,
 )
 from modules.dct_transform import (
     apply_dct_blocks,
