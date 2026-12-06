@@ -1,4 +1,4 @@
-# Analisis Performa Watermarking Citra Digital Berbasis Hybrid DWT-DCT-QIM pada Ruang Warna RGB dan YCbCr
+# Analisis Performa Watermarking Citra Digital Berbasis Hybrid DWT-DCT pada Ruang Warna RGB dan YCbCr
 
 Proyek penelitian akademik Pengolahan Citra Digital (PCD) untuk mengevaluasi dan membandingkan performa *blind digital image watermarking* berbasis transformasi **Hybrid Haar Discrete Wavelet Transform (DWT)** dan **Discrete Cosine Transform (DCT)** dengan kuantisasi **Uniform Scalar Quantization Index Modulation (QIM)** pada enam kanal warna: **RGB** (`R`, `G`, `B`) dan **YCbCr** (`Y`, `Cb`, `Cr`).
 
